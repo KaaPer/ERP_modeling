@@ -1,8 +1,9 @@
 from pathlib import Path
 
 import cdsapi
+import xarray as xr
 
-OUT_DIR = Path("../Masterarbeit/ERA5")
+OUT_DIR = Path(__file__).resolve().parent / "../Masterarbeit/ERA5"
 
 SHORT = {
     "toa_incident_solar_radiation": "tisr",
@@ -12,7 +13,7 @@ SHORT = {
 EXT = {"netcdf": "nc", "grib": "grib"}
 
 dataset = "reanalysis-era5-single-levels"
-request = {
+base = {
     "product_type": ["reanalysis"],
     "variable": [
         "toa_incident_solar_radiation",
@@ -20,12 +21,15 @@ request = {
         "top_net_thermal_radiation",
     ],
     "year": ["2026"],
-    "month": ["09"],
-    "day": ["01"],
-    "time": [f"{h:02d}:00" for h in range(24)],
     "data_format": "netcdf",
     "download_format": "unarchived",
 }
+
+requests = [
+    {**base, "month": ["08"], "day": ["30"], "time": ["23:00"]},
+    {**base, "month": ["08"], "day": ["31"], "time": [f"{h:02d}:00" for h in range(24)]},
+    {**base, "month": ["09"], "day": ["01"], "time": ["00:00", "01:00"]},
+]
 
 
 def span(values):
@@ -41,13 +45,36 @@ def make_filename(dataset, req):
     return f"{dataset}_{variables}_{date}_h{hours}.{ext}"
 
 
+def make_merged_filename(dataset, reqs):
+    first, last = reqs[0], reqs[-1]
+    variables = "-".join(SHORT.get(v, v) for v in first["variable"])
+    start = f"{first['year'][0]}{first['month'][0]}{first['day'][0]}h{min(first['time'])[:2]}"
+    end = f"{last['year'][-1]}{last['month'][-1]}{last['day'][-1]}h{max(last['time'])[:2]}"
+    return f"{dataset}_{variables}_{start}-{end}.{EXT[first['data_format']]}"
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    target = OUT_DIR / make_filename(dataset, request)
-
     client = cdsapi.Client()
-    client.retrieve(dataset, request).download(str(target))
-    print(f"Saved to {target}")
+
+    # download each request separately
+    parts = []
+    for req in requests:
+        part = OUT_DIR / make_filename(dataset, req)
+        client.retrieve(dataset, req).download(str(part))
+        print(f"Saved to {part}")
+        parts.append(part)
+
+    # merge into one continuous time series
+    target = OUT_DIR / make_merged_filename(dataset, requests)
+    datasets = [xr.open_dataset(p) for p in parts]
+    merged = xr.concat(datasets, dim="valid_time", coords="minimal", compat="override").sortby("valid_time")
+    merged.to_netcdf(target, encoding={"valid_time": {"units": "seconds since 1970-01-01",
+                                                      "calendar": "proleptic_gregorian",
+                                                      "dtype": "int64"}})
+    for d in datasets:
+        d.close()
+    print(f"Merged {merged.sizes['valid_time']} hourly fields to {target}")
 
 
 if __name__ == "__main__":
