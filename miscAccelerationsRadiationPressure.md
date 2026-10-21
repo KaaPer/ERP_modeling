@@ -1,4 +1,4 @@
-# GROOPS Earth Radiation Pressure (ERP) – Change Log and Line-by-Line Explanation
+# GROOPS Earth Radiation Pressure (ERP) – Change Log 
 
 Source: `source/classes/miscAccelerations/miscAccelerationsRadiationPressure.h`, class `MiscAccelerationsRadiationPressure`
 

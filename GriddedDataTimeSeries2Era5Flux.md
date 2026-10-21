@@ -188,6 +188,15 @@ for(UInt i=1; i<timesIn.size(); i++)
 
 **Why:** spline degree 0 assumes adjacent intervals with no gaps. A missing hour would silently stretch the previous value over two hours; a duplicate or wrong spacing would mix intervals. The 1 ms tolerance absorbs floating-point noise in the time representation.
 
+```cpp
+if(std::fabs(180./resolution - std::round(180./resolution)) > 1e-9)
+  throw(Exception("resolution must divide 180 degrees"));
+```
+
+**What:** checks that the output resolution divides 180° evenly (e.g. 0.25°, 0.5°, 1°, 2°).
+
+**Why:** the row and column counts are rounded from 180/resolution and 360/resolution. For a resolution like 0.7°, the grid would end short of the south pole and the dateline, the total area would no longer be 4π, and input cells near the edges would be assigned to wrong rows. Since 360 = 2 · 180, checking 180 also covers the longitude direction.
+
 ---
 
 ## Output grid
