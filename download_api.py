@@ -2,8 +2,12 @@ from pathlib import Path
 
 import cdsapi
 import xarray as xr
+import sys
 
-OUT_DIR = Path(__file__).resolve().parent / "../Masterarbeit/ERA5"
+if sys.platform.startswith("win"):
+    OUT_DIR = Path(r"C:\Uni\Masterarbeit\ERA5")
+else:
+    OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/ERA5"
 
 SHORT = {
     "toa_incident_solar_radiation": "tisr",
@@ -26,9 +30,9 @@ base = {
 }
 
 requests = [
-    {**base, "month": ["08"], "day": ["30"], "time": ["23:00"]},
-    {**base, "month": ["08"], "day": ["31"], "time": [f"{h:02d}:00" for h in range(24)]},
-    {**base, "month": ["09"], "day": ["01"], "time": ["00:00", "01:00"]},
+    {**base, "month": ["01"], "day": ["09"], "time": ["23:00"]},
+    {**base, "month": ["01"], "day": [f"{d:02d}" for d in range(10, 21)], "time": [f"{h:02d}:00" for h in range(24)]},
+    {**base, "month": ["01"], "day": ["21"], "time": ["00:00", "01:00"]},
 ]
 
 
