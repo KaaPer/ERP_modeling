@@ -28,19 +28,21 @@ OUT_DIR = BASE_DIR / "Plots"
 FILES = {
     "ACC":       ("accelerometer.txt",                                "GRACE-FO 1 accelerometer (calibrated)"),
     "CERES":     ("simulate-accelerometer_CERES-albedo.txt",          "full model, ERP: CERES albedo + LW climatology"),
+    "SYN1DEG":     ("simulate-accelerometer_CERES-syn1deg.txt",          "full model, ERP: CERES SYN1deg SW + LW hourly"),
     "ERA5":      ("simulate-accelerometer_ERA5.txt",                  "full model, ERP: ERA5 SW + LW hourly"),
     "CERES_ERP": ("simulate-accelerometer_CERES-albedo_erp_only.txt", "ERP only: CERES albedo + LW climatology"),
+    "SYN1DEG_ERP": ("simulate-accelerometer_CERES-syn1deg_erp_only.txt", "ERP only: CERES SYN1deg SW + LW hourly"),
     "ERA5_ERP":  ("simulate-accelerometer_ERA5_erp_only.txt",         "ERP only: ERA5 SW + LW hourly"),
 }
 
 # series to read, differences (minuend, subtrahend), remove mean of each difference
 COMPARISONS = {
-    "erp": {"series": ["CERES_ERP", "ERA5_ERP"],
-            "pairs": [("ERA5_ERP", "CERES_ERP")],
+    "erp": {"series": ["CERES_ERP", "ERA5_ERP", "SYN1DEG_ERP"],
+            "pairs": [("ERA5_ERP", "CERES_ERP"), ("SYN1DEG_ERP", "CERES_ERP"), ("ERA5_ERP", "SYN1DEG_ERP")],
             "remove_mean": False},
-    "acc": {"series": ["ACC", "CERES", "ERA5"],
-            "pairs": [("ACC", "CERES"), ("ACC", "ERA5")],
-            "remove_mean": True},   # accelerometer keeps a residual bias even when calibrated
+    "acc": {"series": ["ACC", "CERES", "ERA5", "SYN1DEG"],
+            "pairs": [("ACC", "CERES"), ("ACC", "ERA5"), ("ACC", "SYN1DEG")],
+            "remove_mean": True},
 }
 
 AXES = ["x", "y", "z"]
@@ -338,9 +340,32 @@ def run_comparison(name, cfg, detail):
     print(f"  saved {name}_stats.csv (values in m/s²)\n")
 
 
+class Tee:
+    """Write to the console and a log file at the same time."""
+    def __init__(self, path):
+        self.file = open(path, "w", encoding="utf-8")
+        self.console = sys.stdout
+
+    def write(self, text):
+        self.console.write(text)
+        self.file.write(text)
+
+    def flush(self):
+        self.console.flush()
+        self.file.flush()
+
 def main():
-    for name, cfg in COMPARISONS.items():
-        run_comparison(name, cfg, DETAIL)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = OUT_DIR / "compare_erp_log.txt"
+    tee = Tee(log_path)
+    sys.stdout = tee
+    try:
+        for name, cfg in COMPARISONS.items():
+            run_comparison(name, cfg, DETAIL)
+    finally:
+        sys.stdout = tee.console
+        tee.file.close()
+    print(f"log saved to {log_path}")
 
 
 if __name__ == "__main__":
