@@ -4,10 +4,8 @@ import cdsapi
 import xarray as xr
 import sys
 
-if sys.platform.startswith("win"):
-    OUT_DIR = Path(r"C:\Uni\Masterarbeit\ERA5")
-else:
-    OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/ERA5"
+
+OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/ERA5"
 
 SHORT = {
     "toa_incident_solar_radiation": "tisr",

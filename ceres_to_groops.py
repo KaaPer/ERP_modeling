@@ -16,10 +16,7 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-if sys.platform.startswith("win"):
-    BASE_DIR = Path(r"C:\Uni\Masterarbeit")
-else:
-    BASE_DIR = Path.home() / "Masterarbeit/Masterarbeit"
+BASE_DIR = Path.home() / "Masterarbeit/Masterarbeit"
 IN_DIR = BASE_DIR / "CERES"
 OUT_DIR = BASE_DIR / "Data"
 
