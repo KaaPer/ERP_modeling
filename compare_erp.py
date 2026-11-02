@@ -1,50 +1,54 @@
-"""Compare simulated and observed non-gravitational accelerations of GRACE-FO.
+"""Compare simulated and observed non-gravitational accelerations of GRACE-FO, day by day and overall.
 
+Input: one directory per day (YYYY-MM-DD) below DATA_DIR, written by the GROOPS loop.
 Comparisons
 -----------
-erp   ERP-only simulations against each other (ERA5 - CERES)
-      (radiationPressure with factorSolarRadiation = factorThermalRadiation = 0)
+erp   ERP-only simulations against each other
 acc   full non-gravitational simulations against the calibrated accelerometer
-      (residuals accelerometer - simulation, accelerometer is the reference)
+      (residuals accelerometer - simulation, mean removed per day = accelerometer bias)
 
-All comparisons are run on every call; one is skipped if one of its files is missing.
-Usage:  python compare_erp.py
+Output (OUT_DIR):
+  <YYYY-MM-DD>/<comparison>/   all plots and statistics of one day
+  all/<comparison>/            the same for all days together
+  all/<comparison>_daily_*     daily statistics over time, summary over all days
+  compare_erp_log.txt          console output
 """
 import csv
+import re
 import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-if sys.platform.startswith("win"):
-    BASE_DIR = Path(r"C:\Uni\Masterarbeit")
-else:
-    BASE_DIR = Path.home() / "Masterarbeit/Masterarbeit"
-DATA_DIR = BASE_DIR / "Data"
-OUT_DIR = BASE_DIR / "Plots"
 
-# name -> (file, label)
+DATA_DIR = Path.home() / "Masterarbeit-Data"
+OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
+
+# name -> (file in each day directory, label)
 FILES = {
-    "ACC":       ("accelerometer.txt",                                "GRACE-FO 1 accelerometer (calibrated)"),
-    "CERES":     ("simulate-accelerometer_CERES-albedo.txt",          "full model, ERP: CERES albedo + LW climatology"),
-    "SYN1DEG":     ("simulate-accelerometer_CERES-syn1deg.txt",          "full model, ERP: CERES SYN1deg SW + LW hourly"),
-    "ERA5":      ("simulate-accelerometer_ERA5.txt",                  "full model, ERP: ERA5 SW + LW hourly"),
-    "CERES_ERP": ("simulate-accelerometer_CERES-albedo_erp_only.txt", "ERP only: CERES albedo + LW climatology"),
-    "SYN1DEG_ERP": ("simulate-accelerometer_CERES-syn1deg_erp_only.txt", "ERP only: CERES SYN1deg SW + LW hourly"),
-    "ERA5_ERP":  ("simulate-accelerometer_ERA5_erp_only.txt",         "ERP only: ERA5 SW + LW hourly"),
+    "ACC":            ("accelerometer.txt",                                 "GRACE-FO 1 accelerometer (calibrated)"),
+    "CERES-clim":     ("simulate-accelerometer_CERES-albedo.txt",           "CERES SYN1deg monthly climatology (albedo + LW)"),
+    "CERES-1h":       ("simulate-accelerometer_CERES-syn1deg.txt",          "CERES SYN1deg hourly (SW + LW flux)"),
+    "ERA5-1h":        ("simulate-accelerometer_ERA5.txt",                   "ERA5 hourly (SW + LW flux)"),
+    "CERES-clim_ERP": ("simulate-accelerometer_CERES-albedo_erp_only.txt",  "ERP only: CERES SYN1deg monthly climatology (albedo + LW)"),
+    "CERES-1h_ERP":   ("simulate-accelerometer_CERES-syn1deg_erp_only.txt", "ERP only: CERES SYN1deg hourly (SW + LW flux)"),
+    "ERA5-1h_ERP":    ("simulate-accelerometer_ERA5_erp_only.txt",          "ERP only: ERA5 hourly (SW + LW flux)"),
 }
 
-# series to read, differences (minuend, subtrahend), remove mean of each difference
+# series to read, differences (minuend, subtrahend), remove mean of each difference (per day)
 COMPARISONS = {
-    "erp": {"series": ["CERES_ERP", "ERA5_ERP", "SYN1DEG_ERP"],
-            "pairs": [("ERA5_ERP", "CERES_ERP"), ("SYN1DEG_ERP", "CERES_ERP"), ("ERA5_ERP", "SYN1DEG_ERP")],
+    "erp": {"series": ["CERES-clim_ERP", "CERES-1h_ERP", "ERA5-1h_ERP"],
+            "pairs": [("CERES-1h_ERP", "CERES-clim_ERP"),   # effect of temporal resolution (same dataset)
+                      ("ERA5-1h_ERP", "CERES-clim_ERP"),    # ERA5 vs. GROOPS default
+                      ("ERA5-1h_ERP", "CERES-1h_ERP")],     # effect of dataset (same resolution)
             "remove_mean": False},
-    "acc": {"series": ["ACC", "CERES", "ERA5", "SYN1DEG"],
-            "pairs": [("ACC", "CERES"), ("ACC", "ERA5"), ("ACC", "SYN1DEG")],
-            "remove_mean": True},
+    "acc": {"series": ["ACC", "CERES-clim", "CERES-1h", "ERA5-1h"],
+            "pairs": [("ACC", "CERES-clim"), ("ACC", "CERES-1h"), ("ACC", "ERA5-1h")],
+            "remove_mean": True},   # accelerometer keeps a residual bias even when calibrated
 }
 
+PER_DAY_PLOTS = True               # False: only daily statistics, plots only for all days together
 AXES = ["x", "y", "z"]
 DETAIL = (3, 8)                    # time window of the detail plots [hours since start]
 SPECTRUM_ZOOM = 20                 # upper limit of the zoomed spectrum [cycles per revolution]
@@ -52,6 +56,7 @@ REVS_PER_DAY = 15.2                # fallback if the orbital frequency cannot be
 
 UNIT, UNIT_LABEL = 1e-9, "nm/s²"   # all plots in nm/s², no offset/exponent scaling
 BOX = dict(boxstyle="round", facecolor="white", alpha=0.85, edgecolor="0.7")
+DAY_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 # ---------------------------------------------------------------- input
@@ -70,23 +75,44 @@ def read_groops_accelerometer(path):
     return data[:, 0], data[:, 1:4]
 
 
-def load_and_align(entries):
-    """Read all files and keep only epochs common to all of them (matched to 1 ms)."""
-    raw = {name: read_groops_accelerometer(DATA_DIR / file) for name, (file, _) in entries.items()}
-    keys = {name: np.round(t * 86400e3).astype(np.int64) for name, (t, _) in raw.items()}
+def find_days():
+    """Day directories (YYYY-MM-DD) below DATA_DIR, sorted."""
+    return sorted(d for d in DATA_DIR.iterdir() if d.is_dir() and DAY_PATTERN.match(d.name))
+
+
+def load_and_align(day_dirs, entries):
+    """Read the files of all given days, concatenate them (duplicate midnight epochs removed)
+    and keep only epochs common to all series (matched to 1 ms)."""
+    raw = {}
+    for name, (file, _) in entries.items():
+        ts, accs = [], []
+        for d in day_dirs:
+            t, a = read_groops_accelerometer(d / file)
+            ts.append(t)
+            accs.append(a)
+        t, a = np.concatenate(ts), np.concatenate(accs)
+        key = np.round(t * 86400e3).astype(np.int64)
+        key, idx = np.unique(key, return_index=True)  # sorted, duplicates removed
+        raw[name] = (key, a[idx])
     common = None
-    for k in keys.values():
-        common = k if common is None else np.intersect1d(common, k)
+    for key, _ in raw.values():
+        common = key if common is None else np.intersect1d(common, key)
     if common is None or len(common) == 0:
         raise ValueError("no common epochs")
     data = {}
-    for name, (t, a) in raw.items():
-        idx = np.searchsorted(keys[name], common)
-        data[name] = a[idx]
-        if len(common) < len(t):
-            print(f"  {name}: {len(t)} epochs, {len(t) - len(common)} not common to all files")
-    t = common / 86400e3
-    return t, data
+    for name, (key, a) in raw.items():
+        data[name] = a[np.searchsorted(key, common)]
+        if len(common) < len(key):
+            print(f"  {name}: {len(key)} epochs, {len(key) - len(common)} not common to all files")
+    return common / 86400e3, data
+
+
+def available_days(days, entries):
+    """Days on which all files of a comparison exist."""
+    ok, missing = [], []
+    for d in days:
+        (ok if all((d / file).exists() for file, _ in entries.values()) else missing).append(d)
+    return ok, missing
 
 
 # ---------------------------------------------------------------- statistics
@@ -275,37 +301,95 @@ def plot_rms_summary(all_stats, path, title):
     print(f"  saved {path.name}")
 
 
+def plot_daily(rows, comparison, out_dir, title):
+    """Daily RMS and mean of every difference, per axis, over the days."""
+    labels = list(dict.fromkeys(r["difference"] for r in rows))
+    days = sorted({r["day"] for r in rows})
+    x = np.arange(len(days))
+    for key, ylabel, fname in (("rms_diff", "daily RMS", "rms"), ("mean_diff", "daily mean", "mean")):
+        fig, axs = plt.subplots(3, 1, figsize=(14, 9), sharex=True)
+        for k, ax in enumerate(AXES):
+            for label in labels:
+                vals = [next((r[key] for r in rows if r["day"] == d and r["difference"] == label and r["axis"] == ax), np.nan)
+                        for d in days]
+                axs[k].plot(x, np.array(vals) / UNIT, "o-", ms=4, lw=1, label=label)
+            axs[k].set_ylabel(f"{ylabel} Δ{ax} [{UNIT_LABEL}]")
+            axs[k].grid(alpha=0.3)
+            axs[k].ticklabel_format(axis="y", style="plain", useOffset=False)
+            if key == "mean_diff":
+                axs[k].axhline(0, color="0.3", lw=0.6)
+        axs[0].legend(loc="upper right", fontsize=8)
+        axs[-1].set_xticks(x, days, rotation=30, ha="right")
+        fig.suptitle(f"{title}: {ylabel} per day", fontsize=10)
+        fig.tight_layout(rect=(0, 0, 1, 0.97))
+        path = out_dir / f"{comparison}_daily_{fname}.png"
+        fig.savefig(path, dpi=150)
+        plt.close(fig)
+        print(f"  saved {path.name}")
+
+
+def summarize_daily(rows, comparison, out_dir):
+    """Statistics of the daily values over all days; for residuals against a common reference also the ranking."""
+    labels = list(dict.fromkeys(r["difference"] for r in rows))
+    days = sorted({r["day"] for r in rows})
+    summary = []
+    print(f"\n{comparison}: daily statistics over {len(days)} days   [{UNIT_LABEL}]")
+    print(f"{'difference':<32} {'axis':>4} {'mean RMS':>10} {'std RMS':>9} {'min RMS':>9} {'max RMS':>9} {'mean of means':>14}")
+    for label in labels:
+        for ax in AXES:
+            sel = [r for r in rows if r["difference"] == label and r["axis"] == ax]
+            rms_d = np.array([r["rms_diff"] for r in sel]) / UNIT
+            mean_d = np.array([r["mean_diff"] for r in sel]) / UNIT
+            s = {"difference": label, "axis": ax, "days": len(sel), "mean_rms": rms_d.mean(),
+                 "std_rms": rms_d.std(ddof=1) if len(sel) > 1 else 0.0,
+                 "min_rms": rms_d.min(), "max_rms": rms_d.max(), "mean_of_means": mean_d.mean()}
+            summary.append(s)
+            print(f"{label:<32} {ax:>4} {s['mean_rms']:10.4f} {s['std_rms']:9.4f} {s['min_rms']:9.4f} "
+                  f"{s['max_rms']:9.4f} {s['mean_of_means']:14.4f}")
+
+    # ranking: smallest daily RMS (only meaningful for differences against a common reference, e.g. ACC)
+    references = {label.split(" − ")[0] for label in labels}
+    if len(references) == 1 and len(labels) > 1:
+        print(f"\n{comparison}: number of days with the smallest RMS (best model per day)")
+        for ax in AXES:
+            wins = {label: 0 for label in labels}
+            for d in days:
+                vals = {r["difference"]: r["rms_diff"] for r in rows if r["day"] == d and r["axis"] == ax}
+                wins[min(vals, key=vals.get)] += 1
+            print(f"  {ax}: " + ", ".join(f"{label} {n}/{len(days)}" for label, n in wins.items()))
+
+    with open(out_dir / f"{comparison}_daily_summary.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(summary[0]))
+        writer.writeheader()
+        writer.writerows(summary)
+    with open(out_dir / f"{comparison}_daily_stats.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"  saved {comparison}_daily_summary.csv ({UNIT_LABEL}), {comparison}_daily_stats.csv (m/s²)")
+
+
 # ---------------------------------------------------------------- main
 
-def run_comparison(name, cfg, detail):
-    entries = {n: FILES[n] for n in cfg["series"]}
-    missing = [file for file, _ in entries.values() if not (DATA_DIR / file).exists()]
-    if missing:
-        print(f"{name}: skipped, missing {', '.join(missing)}\n")
-        return
-    labels = {n: label for n, (_, label) in entries.items()}
+def run_comparison(name, cfg, t, data, out_dir, header, plots=True, detail=DETAIL):
+    """Statistics (and plots) of one comparison; returns one row of statistics per difference and axis."""
+    labels = {n: FILES[n][1] for n in cfg["series"]}
     remove_mean = cfg["remove_mean"]
+    if plots:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        plot_overview(t, data, labels, out_dir / f"{name}_overview.png", f"{name}: all series  |  {header}", detail)
 
-    out_dir = OUT_DIR / name
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    print(f"{name}: reading {len(entries)} files")
-    t, data = load_and_align(entries)
-    header = f"{len(t)} epochs, MJD {t[0]:.4f} - {t[-1]:.4f}"
-    print(header + "\n")
-
-    # overview of all series
-    plot_overview(t, data, labels, out_dir / f"{name}_overview.png",
-                  f"{name}: all series  |  {header}", detail)
-
-    all_stats, diffs, csv_rows = {}, {}, []
-    print(f"{'difference':<28} {'axis':>4} {'mean':>10} {'RMS':>10} {'max |d|':>10} {'rel.':>8}   [{UNIT_LABEL}]")
+    segments = np.floor(t + 1e-9)  # day of each epoch, the mean is removed per day
+    all_stats, diffs, rows = {}, {}, []
+    print(f"{'difference':<32} {'axis':>4} {'mean':>10} {'RMS':>10} {'max |d|':>10} {'rel.':>8}   [{UNIT_LABEL}]")
     for a_name, b_name in cfg["pairs"]:
         a, b = data[a_name], data[b_name]
         diff = a - b
         stats = pair_stats(a, b, diff)
         if remove_mean:
-            diff = diff - np.nanmean(diff, axis=0)
+            for seg in np.unique(segments):
+                m = segments == seg
+                diff[m] -= np.nanmean(diff[m], axis=0)
             for k in range(3):
                 stats[k]["rms_diff"] = rms(diff[:, k])
                 stats[k]["max_diff"] = np.nanmax(np.abs(diff[:, k]))
@@ -314,30 +398,31 @@ def run_comparison(name, cfg, detail):
         all_stats[label], diffs[label] = stats, diff
         for k, ax in enumerate(AXES):
             s = stats[k]
-            print(f"{label:<28} {ax:>4} {s['mean_diff'] / UNIT:10.4f} {s['rms_diff'] / UNIT:10.4f} "
+            print(f"{label:<32} {ax:>4} {s['mean_diff'] / UNIT:10.4f} {s['rms_diff'] / UNIT:10.4f} "
                   f"{s['max_diff'] / UNIT:10.4f} {s['rel']:8.1%}")
-            csv_rows.append({"difference": label, "axis": ax, **{key: s[key] for key in s}})
-        norm_line = (f"|{b_name}| RMS {rms(np.linalg.norm(b, axis=1)) / UNIT:.4f} {UNIT_LABEL}, "
-                     f"|diff| RMS {rms(np.linalg.norm(diff, axis=1)) / UNIT:.4f} {UNIT_LABEL}")
-        plot_pair(t, a, b, labels[a_name], labels[b_name], diff, stats,
-                  out_dir / f"{name}_{a_name}_minus_{b_name}.png",
-                  f"{header}   |   {norm_line}" + ("   |   mean removed" if remove_mean else ""),
-                  detail)
+            rows.append({"difference": label, "axis": ax, **{key: s[key] for key in s}})
+        if plots:
+            norm_line = (f"|{b_name}| RMS {rms(np.linalg.norm(b, axis=1)) / UNIT:.4f} {UNIT_LABEL}, "
+                         f"|diff| RMS {rms(np.linalg.norm(diff, axis=1)) / UNIT:.4f} {UNIT_LABEL}")
+            plot_pair(t, a, b, labels[a_name], labels[b_name], diff, stats,
+                      out_dir / f"{name}_{a_name}_minus_{b_name}.png",
+                      f"{header}   |   {norm_line}" + ("   |   mean removed per day" if remove_mean else ""), detail)
 
-    # several differences against the same reference: overlay them (e.g. residuals of both models)
-    if len(diffs) > 1:
-        plot_overview(t, diffs, {lab: lab for lab in diffs}, out_dir / f"{name}_differences.png",
-                      f"{name}: differences" + (" (mean removed)" if remove_mean else "") + f"  |  {header}", detail)
-
-    revs_per_day = estimate_revolutions_per_day(t, data)
-    print(f"  orbital frequency {revs_per_day:.3f} rev/day")
-    plot_spectra(t, diffs, revs_per_day, out_dir / f"{name}_spectra.png", f"{name}: amplitude spectra of differences")
-    plot_rms_summary(all_stats, out_dir / f"{name}_rms_summary.png", f"{name}: RMS of differences  |  {header}")
-    with open(out_dir / f"{name}_stats.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(csv_rows[0]))
-        writer.writeheader()
-        writer.writerows(csv_rows)
-    print(f"  saved {name}_stats.csv (values in m/s²)\n")
+    if plots:
+        if len(diffs) > 1:
+            plot_overview(t, diffs, {lab: lab for lab in diffs}, out_dir / f"{name}_differences.png",
+                          f"{name}: differences" + (" (mean removed per day)" if remove_mean else "") + f"  |  {header}",
+                          detail)
+        revs_per_day = estimate_revolutions_per_day(t, data)
+        print(f"  orbital frequency {revs_per_day:.3f} rev/day")
+        plot_spectra(t, diffs, revs_per_day, out_dir / f"{name}_spectra.png", f"{name}: amplitude spectra of differences")
+        plot_rms_summary(all_stats, out_dir / f"{name}_rms_summary.png", f"{name}: RMS of differences  |  {header}")
+        with open(out_dir / f"{name}_stats.csv", "w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"  saved {name}_stats.csv (values in m/s²)")
+    return rows
 
 
 class Tee:
@@ -354,14 +439,51 @@ class Tee:
         self.console.flush()
         self.file.flush()
 
+
+def run_all():
+    days = find_days()
+    if not days:
+        print(f"no day directories (YYYY-MM-DD) found in {DATA_DIR}")
+        return
+    print(f"{len(days)} day directories: {days[0].name} ... {days[-1].name}\n")
+
+    for name, cfg in COMPARISONS.items():
+        entries = {n: FILES[n] for n in cfg["series"]}
+        ok, missing = available_days(days, entries)
+        if missing:
+            print(f"{name}: skipping days with missing files: {', '.join(d.name for d in missing)}")
+        if not ok:
+            print(f"{name}: no complete day, skipped\n")
+            continue
+
+        # day by day
+        daily_rows = []
+        for d in ok:
+            print(f"===== {name}  {d.name} =====")
+            t, data = load_and_align([d], entries)
+            header = f"{d.name}  |  {len(t)} epochs"
+            rows = run_comparison(name, cfg, t, data, OUT_DIR / d.name / name, header, plots=PER_DAY_PLOTS)
+            daily_rows += [{"day": d.name, **r} for r in rows]
+            print()
+
+        # all days together
+        print(f"===== {name}  all days ({ok[0].name} ... {ok[-1].name}) =====")
+        t, data = load_and_align(ok, entries)
+        header = f"{ok[0].name} ... {ok[-1].name}  |  {len(ok)} days, {len(t)} epochs"
+        out_all = OUT_DIR / "all"
+        run_comparison(name, cfg, t, data, out_all / name, header, plots=True)
+        plot_daily(daily_rows, name, out_all, name)
+        summarize_daily(daily_rows, name, out_all)
+        print()
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     log_path = OUT_DIR / "compare_erp_log.txt"
     tee = Tee(log_path)
     sys.stdout = tee
     try:
-        for name, cfg in COMPARISONS.items():
-            run_comparison(name, cfg, DETAIL)
+        run_all()
     finally:
         sys.stdout = tee.console
         tee.file.close()
