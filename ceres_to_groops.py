@@ -17,9 +17,9 @@ from tqdm import tqdm
 import numpy as np
 import xarray as xr
 
-BASE_DIR = Path.home() / "Masterarbeit/Masterarbeit"
-IN_DIR = BASE_DIR / "CERES"
-OUT_DIR = BASE_DIR / "Data"
+BASE_DIR = Path.home() 
+IN_DIR = BASE_DIR / "Masterarbeit/Masterarbeit" / "CERES"
+OUT_DIR = BASE_DIR / "Masterarbeit-Data"
 
 # one or several monthly CERES files, concatenated in time
 INPUT_FILES = [
