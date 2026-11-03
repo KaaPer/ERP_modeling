@@ -12,6 +12,7 @@ Output is GROOPS text format (.txt). Convert to binary for speed with FileConver
 """
 import sys
 from pathlib import Path
+from tqdm import tqdm
 
 import numpy as np
 import xarray as xr
@@ -22,7 +23,7 @@ OUT_DIR = BASE_DIR / "Data"
 
 # one or several monthly CERES files, concatenated in time
 INPUT_FILES = [
-    "CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260101-20260131.nc",
+    "CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260501-20260531.nc",
 ]
 VARIABLES = {"sw": "toa_sw_all_1h", "lw": "toa_lw_all_1h"}
 
@@ -77,7 +78,7 @@ def main():
                        fmt="%26.18e")
             f.write("# times\n# =====\n")
             np.savetxt(f, epochs, fmt="%25.18f")
-            for k in range(data.shape[0]):
+            for k in tqdm(range(data.shape[0]), desc=f"writing {key}", unit="h"):
                 f.write(f"# {mjd_to_str(epochs[k])}\n# data0\n# {'=' * 24}\n")
                 np.savetxt(f, data[k].ravel(), fmt="%26.18e")
         print(f"{key}: {data.shape[0]} nodes, {len(epochs)} epochs, {n_points} points"
