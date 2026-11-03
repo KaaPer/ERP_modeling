@@ -386,14 +386,21 @@ def highpass(t, x, hours):
         if len(seg) * dt < 2 * hours * 3600:   # too short to filter reliably
             continue
         xs = x[seg]
-        out[seg] = sosfiltfilt(sos, xs - np.nanmean(xs, axis=0), axis=0)
+        padlen = min(len(seg) - 1, int(hours * 3600 / dt))  # mirror one cut-off period at the ends
+        out[seg] = sosfiltfilt(sos, xs - np.nanmean(xs, axis=0), axis=0, padlen=padlen)
     return out
 
 
 # ---------------------------------------------------------------- main
 
-def run_comparison(name, cfg, t, data, out_dir, header, plots=True, detail=DETAIL):
-    """Statistics (and plots) of one comparison; returns one row of statistics per difference and axis."""
+def run_comparison(name, cfg, t, data, out_dir, header, plots=True, detail=DETAIL, keep=None):
+    """Statistics (and plots) of one comparison; returns one row of statistics per difference and axis.
+    Filtering uses the full series; statistics and plots only the epochs in `keep` (default: all).
+    This way a day can be filtered together with its neighbours, avoiding filter edge effects."""
+    if keep is None:
+        keep = np.ones(len(t), dtype=bool)
+    t_full, data_full = t, data
+    t, data = t_full[keep], {n: v[keep] for n, v in data_full.items()}
     labels = {n: FILES[n][1] for n in cfg["series"]}
     remove_mean = cfg["remove_mean"]
     hp = cfg.get("highpass_hours")
@@ -402,21 +409,22 @@ def run_comparison(name, cfg, t, data, out_dir, header, plots=True, detail=DETAI
         out_dir.mkdir(parents=True, exist_ok=True)
         plot_overview(t, data, labels, out_dir / f"{name}_overview.png", f"{name}: all series  |  {header}", detail)
 
-    segments = np.floor(t + 1e-9)  # day of each epoch, the mean is removed per day
+    segments = np.floor(t_full + 1e-9)  # day of each epoch, the mean is removed per day
     all_stats, diffs, rows = {}, {}, []
     if note:
         print(f"  RMS / max of differences: {note}")
     print(f"{'difference':<32} {'axis':>4} {'mean':>10} {'RMS':>10} {'max |d|':>10} {'rel.':>8}   [{UNIT_LABEL}]")
     for a_name, b_name in cfg["pairs"]:
         a, b = data[a_name], data[b_name]
-        diff = a - b
-        stats = pair_stats(a, b, diff)
+        diff = data_full[a_name] - data_full[b_name]
+        stats = pair_stats(a, b, diff[keep])
         if hp:
-            diff = highpass(t, diff, hp)
+            diff = highpass(t_full, diff, hp)
         elif remove_mean:
             for seg in np.unique(segments):
                 m = segments == seg
                 diff[m] -= np.nanmean(diff[m], axis=0)
+        diff = diff[keep]
         if hp or remove_mean:
             for k in range(3):
                 stats[k]["rms_diff"] = rms(diff[:, k])
@@ -491,11 +499,17 @@ def run_all():
 
         # day by day
         daily_rows = []
-        for d in ok:
+        for i, d in enumerate(ok):
             print(f"===== {name}  {d.name} =====")
-            t, data = load_and_align([d], entries)
-            header = f"{d.name}  |  {len(t)} epochs"
-            rows = run_comparison(name, cfg, t, data, OUT_DIR / d.name / name, header, plots=PER_DAY_PLOTS)
+            mjd = (np.datetime64(d.name) - np.datetime64("1858-11-17")).astype(int)
+            window = [d]
+            if cfg.get("highpass_hours"):  # filter together with directly adjacent days
+                window = [x for x in ok[max(0, i - 1):i + 2]
+                          if abs((np.datetime64(x.name) - np.datetime64(d.name)).astype(int)) <= 1]
+            t, data = load_and_align(window, entries)
+            keep = (t >= mjd - 1e-9) & (t <= mjd + 1 + 1e-9)
+            header = f"{d.name}  |  {int(keep.sum())} epochs"
+            rows = run_comparison(name, cfg, t, data, OUT_DIR / d.name / name, header, plots=PER_DAY_PLOTS, keep=keep)
             daily_rows += [{"day": d.name, **r} for r in rows]
             print()
 
