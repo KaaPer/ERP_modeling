@@ -21,6 +21,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
+from tqdm import tqdm
 
 DATA_DIR = Path.home() / "Masterarbeit-Data"
 OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
@@ -470,7 +471,8 @@ class Tee:
         self.console = sys.stdout
 
     def write(self, text):
-        self.console.write(text)
+        with tqdm.external_write_mode(file=sys.stderr):  # keep the progress bar intact
+            self.console.write(text)
         self.file.write(text)
 
     def flush(self):
@@ -499,7 +501,7 @@ def run_all():
 
         # day by day
         daily_rows = []
-        for i, d in enumerate(ok):
+        for i, d in enumerate(tqdm(ok, desc=f"{name}", unit="day", file=sys.stderr, leave=True)):
             print(f"===== {name}  {d.name} =====")
             mjd = (np.datetime64(d.name) - np.datetime64("1858-11-17")).astype(int)
             window = [d]
