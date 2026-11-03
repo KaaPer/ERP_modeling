@@ -37,6 +37,8 @@ FILES = {
     "ERA5-1h_ERP":    ("simulate-accelerometer_ERA5_erp_only.txt",          "ERP only: ERA5 hourly (SW + LW flux)"),
 }
 
+PERIOD = ("2026-05-01", "2026-05-31")   # first and last day to evaluate; None = all day directories
+
 # series to read, differences (minuend, subtrahend), remove mean of each difference (per day)
 COMPARISONS = {
     "erp": {"series": ["CERES-clim_ERP", "CERES-1h_ERP", "ERA5-1h_ERP"],
@@ -81,8 +83,11 @@ def read_groops_accelerometer(path):
 
 
 def find_days():
-    """Day directories (YYYY-MM-DD) below DATA_DIR, sorted."""
-    return sorted(d for d in DATA_DIR.iterdir() if d.is_dir() and DAY_PATTERN.match(d.name))
+    """Day directories (YYYY-MM-DD) below DATA_DIR within PERIOD, sorted."""
+    days = sorted(d for d in DATA_DIR.iterdir() if d.is_dir() and DAY_PATTERN.match(d.name))
+    if PERIOD:
+        days = [d for d in days if PERIOD[0] <= d.name <= PERIOD[1]]
+    return days
 
 
 def load_and_align(day_dirs, entries):
