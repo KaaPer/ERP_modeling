@@ -20,7 +20,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-
+from scipy.signal import butter, sosfiltfilt
 
 DATA_DIR = Path.home() / "Masterarbeit-Data"
 OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
@@ -42,12 +42,16 @@ COMPARISONS = {
             "pairs": [("CERES-1h_ERP", "CERES-clim_ERP"),   # effect of temporal resolution (same dataset)
                       ("ERA5-1h_ERP", "CERES-clim_ERP"),    # ERA5 vs. GROOPS default
                       ("ERA5-1h_ERP", "CERES-1h_ERP")],     # effect of dataset (same resolution)
-            "remove_mean": False},
+            "remove_mean": False, "highpass_hours": None, "exclude_days": []},
+    # calibrated accelerometer: bias and periods > 6 h are fitted to a model (CERES climatology) during
+    # calibration -> only short periods are an independent reference -> high-pass the residuals
     "acc": {"series": ["ACC", "CERES-clim", "CERES-1h", "ERA5-1h"],
             "pairs": [("ACC", "CERES-clim"), ("ACC", "CERES-1h"), ("ACC", "ERA5-1h")],
-            "remove_mean": True},   # accelerometer keeps a residual bias even when calibrated
+            "remove_mean": True, "highpass_hours": 6.0,
+            "exclude_days": ["2026-01-19"]},   # accelerometer outlier
 }
 
+HIGHPASS_ORDER = 4                 # Butterworth order, applied forward and backward (zero phase)
 PER_DAY_PLOTS = True               # False: only daily statistics, plots only for all days together
 AXES = ["x", "y", "z"]
 DETAIL = (3, 8)                    # time window of the detail plots [hours since start]
@@ -369,27 +373,51 @@ def summarize_daily(rows, comparison, out_dir):
     print(f"  saved {comparison}_daily_summary.csv ({UNIT_LABEL}), {comparison}_daily_stats.csv (m/s²)")
 
 
+# ---------------------------------------------------------------- filter
+
+def highpass(t, x, hours):
+    """Zero-phase Butterworth high-pass (periods shorter than `hours` pass), applied to each
+    contiguous segment separately (gaps > 1.5 sampling intervals split the series)."""
+    dt = np.median(np.diff(t)) * 86400  # [s]
+    sos = butter(HIGHPASS_ORDER, 1 / (hours * 3600), btype="highpass", fs=1 / dt, output="sos")
+    out = np.full_like(x, np.nan)
+    breaks = np.where(np.diff(t) * 86400 > 1.5 * dt)[0] + 1
+    for seg in np.split(np.arange(len(t)), breaks):
+        if len(seg) * dt < 2 * hours * 3600:   # too short to filter reliably
+            continue
+        xs = x[seg]
+        out[seg] = sosfiltfilt(sos, xs - np.nanmean(xs, axis=0), axis=0)
+    return out
+
+
 # ---------------------------------------------------------------- main
 
 def run_comparison(name, cfg, t, data, out_dir, header, plots=True, detail=DETAIL):
     """Statistics (and plots) of one comparison; returns one row of statistics per difference and axis."""
     labels = {n: FILES[n][1] for n in cfg["series"]}
     remove_mean = cfg["remove_mean"]
+    hp = cfg.get("highpass_hours")
+    note = f"high-pass < {hp:g} h" if hp else ("mean removed per day" if remove_mean else "")
     if plots:
         out_dir.mkdir(parents=True, exist_ok=True)
         plot_overview(t, data, labels, out_dir / f"{name}_overview.png", f"{name}: all series  |  {header}", detail)
 
     segments = np.floor(t + 1e-9)  # day of each epoch, the mean is removed per day
     all_stats, diffs, rows = {}, {}, []
+    if note:
+        print(f"  RMS / max of differences: {note}")
     print(f"{'difference':<32} {'axis':>4} {'mean':>10} {'RMS':>10} {'max |d|':>10} {'rel.':>8}   [{UNIT_LABEL}]")
     for a_name, b_name in cfg["pairs"]:
         a, b = data[a_name], data[b_name]
         diff = a - b
         stats = pair_stats(a, b, diff)
-        if remove_mean:
+        if hp:
+            diff = highpass(t, diff, hp)
+        elif remove_mean:
             for seg in np.unique(segments):
                 m = segments == seg
                 diff[m] -= np.nanmean(diff[m], axis=0)
+        if hp or remove_mean:
             for k in range(3):
                 stats[k]["rms_diff"] = rms(diff[:, k])
                 stats[k]["max_diff"] = np.nanmax(np.abs(diff[:, k]))
@@ -406,17 +434,19 @@ def run_comparison(name, cfg, t, data, out_dir, header, plots=True, detail=DETAI
                          f"|diff| RMS {rms(np.linalg.norm(diff, axis=1)) / UNIT:.4f} {UNIT_LABEL}")
             plot_pair(t, a, b, labels[a_name], labels[b_name], diff, stats,
                       out_dir / f"{name}_{a_name}_minus_{b_name}.png",
-                      f"{header}   |   {norm_line}" + ("   |   mean removed per day" if remove_mean else ""), detail)
+                      f"{header}   |   {norm_line}" + (f"   |   {note}" if note else ""), detail)
 
     if plots:
         if len(diffs) > 1:
             plot_overview(t, diffs, {lab: lab for lab in diffs}, out_dir / f"{name}_differences.png",
-                          f"{name}: differences" + (" (mean removed per day)" if remove_mean else "") + f"  |  {header}",
+                          f"{name}: differences" + (f" ({note})" if note else "") + f"  |  {header}",
                           detail)
         revs_per_day = estimate_revolutions_per_day(t, data)
         print(f"  orbital frequency {revs_per_day:.3f} rev/day")
-        plot_spectra(t, diffs, revs_per_day, out_dir / f"{name}_spectra.png", f"{name}: amplitude spectra of differences")
-        plot_rms_summary(all_stats, out_dir / f"{name}_rms_summary.png", f"{name}: RMS of differences  |  {header}")
+        plot_spectra(t, diffs, revs_per_day, out_dir / f"{name}_spectra.png",
+                     f"{name}: amplitude spectra of differences" + (f" ({note})" if note else ""))
+        plot_rms_summary(all_stats, out_dir / f"{name}_rms_summary.png",
+                         f"{name}: RMS of differences" + (f" ({note})" if note else "") + f"  |  {header}")
         with open(out_dir / f"{name}_stats.csv", "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader()
@@ -449,7 +479,10 @@ def run_all():
 
     for name, cfg in COMPARISONS.items():
         entries = {n: FILES[n] for n in cfg["series"]}
-        ok, missing = available_days(days, entries)
+        excluded = [d for d in days if d.name in cfg.get("exclude_days", [])]
+        if excluded:
+            print(f"{name}: excluding {', '.join(d.name for d in excluded)}")
+        ok, missing = available_days([d for d in days if d not in excluded], entries)
         if missing:
             print(f"{name}: skipping days with missing files: {', '.join(d.name for d in missing)}")
         if not ok:
