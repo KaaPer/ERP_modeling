@@ -28,9 +28,9 @@ base = {
 }
 
 requests = [
-    {**base, "month": ["01"], "day": ["09"], "time": ["23:00"]},
-    {**base, "month": ["01"], "day": [f"{d:02d}" for d in range(10, 21)], "time": [f"{h:02d}:00" for h in range(24)]},
-    {**base, "month": ["01"], "day": ["21"], "time": ["00:00", "01:00"]},
+    {**base, "month": ["04"], "day": ["30"], "time": ["23:00"]},
+    {**base, "month": ["05"], "day": [f"{d:02d}" for d in range(1, 32)], "time": [f"{h:02d}:00" for h in range(24)]},
+    {**base, "month": ["06"], "day": ["01"], "time": ["00:00", "01:00"]},
 ]
 
 
