@@ -19,7 +19,7 @@ import xarray as xr
 
 BASE_DIR = Path.home() / "Masterarbeit-Data"
 IN_DIR = BASE_DIR / "CERES"
-OUT_DIR = BASE_DIR / 
+OUT_DIR = BASE_DIR
 
 # one or several monthly CERES files, concatenated in time
 INPUT_FILES = [
