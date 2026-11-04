@@ -1,9 +1,21 @@
+"""Download ERA5 TOA radiation (tisr, tsr, ttr) for whole months, one merged netCDF per month.
+
+For each month the requests cover valid_time (last day of previous month) 23:00 ... (first day of
+next month) 01:00, i.e. the full month plus one hour margin on each side (ERA5 accumulations are
+tagged at the end of the hour). Parts are merged into one file and deleted afterwards.
+Months whose merged file already exists are skipped.
+
+Usage:
+    python download_era5.py 2026-03 2026-06
+    python download_era5.py 2026-08 2026-09 2026-10 --parallel 2
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, timedelta
 from pathlib import Path
 
 import cdsapi
 import xarray as xr
-import sys
-
 
 OUT_DIR = Path.home() / "Masterarbeit-Data/ERA5"
 
@@ -22,16 +34,26 @@ base = {
         "top_net_solar_radiation",
         "top_net_thermal_radiation",
     ],
-    "year": ["2026"],
     "data_format": "netcdf",
     "download_format": "unarchived",
 }
 
-requests = [
-    {**base, "month": ["04"], "day": ["30"], "time": ["23:00"]},
-    {**base, "month": ["05"], "day": [f"{d:02d}" for d in range(1, 32)], "time": [f"{h:02d}:00" for h in range(24)]},
-    {**base, "month": ["06"], "day": ["01"], "time": ["00:00", "01:00"]},
-]
+
+def month_requests(month):
+    """Requests for one month 'YYYY-MM': previous day 23:00, all hours of the month, next day 00:00 and 01:00."""
+    first = date.fromisoformat(month + "-01")
+    nxt = (first + timedelta(days=32)).replace(day=1)
+    last = nxt - timedelta(days=1)
+    prev = first - timedelta(days=1)
+
+    def req(d, days, times):
+        return {**base, "year": [f"{d.year}"], "month": [f"{d.month:02d}"], "day": days, "time": times}
+
+    return [
+        req(prev, [f"{prev.day:02d}"], ["23:00"]),
+        req(first, [f"{d:02d}" for d in range(1, last.day + 1)], [f"{h:02d}:00" for h in range(24)]),
+        req(nxt, ["01"], ["00:00", "01:00"]),
+    ]
 
 
 def span(values):
@@ -41,10 +63,10 @@ def span(values):
 
 def make_filename(dataset, req):
     variables = "-".join(SHORT.get(v, v) for v in req["variable"])
-    date = "".join(span(req[k]) for k in ("year", "month", "day"))
+    date_str = "".join(span(req[k]) for k in ("year", "month", "day"))
     hours = span([t[:2] for t in req["time"]])
     ext = "zip" if req.get("download_format") == "zip" else EXT[req["data_format"]]
-    return f"{dataset}_{variables}_{date}_h{hours}.{ext}"
+    return f"{dataset}_{variables}_{date_str}_h{hours}.{ext}"
 
 
 def make_merged_filename(dataset, reqs):
@@ -55,20 +77,22 @@ def make_merged_filename(dataset, reqs):
     return f"{dataset}_{variables}_{start}-{end}.{EXT[first['data_format']]}"
 
 
-def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    client = cdsapi.Client()
+def download_month(month):
+    requests = month_requests(month)
+    target = OUT_DIR / make_merged_filename(dataset, requests)
+    if target.exists():
+        return f"{month}: {target.name} exists, skipped"
 
-    # download each request separately
+    client = cdsapi.Client()
     parts = []
     for req in requests:
         part = OUT_DIR / make_filename(dataset, req)
-        client.retrieve(dataset, req).download(str(part))
-        print(f"Saved to {part}")
+        if not part.exists():           # parts from an interrupted run are reused
+            client.retrieve(dataset, req).download(str(part))
+        print(f"{month}: saved {part.name}")
         parts.append(part)
 
     # merge into one continuous time series
-    target = OUT_DIR / make_merged_filename(dataset, requests)
     datasets = [xr.open_dataset(p) for p in parts]
     merged = xr.concat(datasets, dim="valid_time", coords="minimal", compat="override").sortby("valid_time")
     merged.to_netcdf(target, encoding={"valid_time": {"units": "seconds since 1970-01-01",
@@ -77,12 +101,32 @@ def main():
     n_fields = merged.sizes["valid_time"]
     for d in datasets:
         d.close()
-    print(f"Merged {n_fields} hourly fields to {target}")
 
     # remove the parts only after the merged file was written successfully
     for p in parts:
         p.unlink()
-        print(f"Deleted {p.name}")
+    return f"{month}: merged {n_fields} hourly fields to {target.name}, parts deleted"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("months", nargs="+", help="months as YYYY-MM")
+    parser.add_argument("--parallel", type=int, default=1,
+                        help="months processed at the same time (each merge needs ~10-20 GB RAM)")
+    args = parser.parse_args()
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    failed = []
+    with ThreadPoolExecutor(max_workers=args.parallel) as pool:
+        futures = {pool.submit(download_month, m): m for m in args.months}
+        for f in as_completed(futures):
+            try:
+                print(f.result())
+            except Exception as e:  # keep the other months running
+                failed.append(futures[f])
+                print(f"{futures[f]}: FAILED: {e}")
+    if failed:
+        print(f"\nfailed: {', '.join(failed)} -- rerun to retry (downloaded parts are reused)")
 
 
 if __name__ == "__main__":
