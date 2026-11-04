@@ -25,6 +25,8 @@ OUT_DIR = BASE_DIR / "Masterarbeit-Data"
 INPUT_FILES = [
     "CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260501-20260531.nc",
 ]
+if len(sys.argv) > 1:          # file names from the command line replace the list above
+    INPUT_FILES = sys.argv[1:]
 VARIABLES = {"sw": "toa_sw_all_1h", "lw": "toa_lw_all_1h"}
 
 HEIGHT = 30000.0                                  # [m], same as GROOPS CERES files and ERA5 conversion
