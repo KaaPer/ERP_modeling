@@ -7,12 +7,18 @@ erp   ERP-only simulations against each other
 acc   full non-gravitational simulations against the calibrated accelerometer
       (residuals accelerometer - simulation, mean removed per day = accelerometer bias)
 
-Output (OUT_DIR):
-  <YYYY-MM-DD>/<comparison>/   all plots and statistics of one day
-  all/<comparison>/            the same for all days together
-  all/<comparison>_daily_*     daily statistics over time, summary over all days
-  compare_erp_log.txt          console output
+Output (OUT_DIR/<period>/, one folder per evaluated period):
+  days/<YYYY-MM-DD>/<comparison>/   all plots and statistics of one day
+  period/<comparison>/              the same for all days of the period together
+  period/<comparison>_daily_*       daily statistics over time, summary over all days
+  compare_erp_log.txt               console output
+
+Usage:
+  python compare_erp.py --month 2026-05
+  python compare_erp.py --start 2026-05-01 --end 2026-05-15
+  python compare_erp.py                 # period from PERIOD below
 """
+import argparse
 import csv
 import re
 import sys
@@ -26,6 +32,8 @@ from tqdm import tqdm
 DATA_DIR = Path.home() / "Masterarbeit-Data"
 OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
 
+PERIOD = ("2026-05-01", "2026-05-31")   # default period if no arguments are given; None = all day directories
+
 # name -> (file in each day directory, label)
 FILES = {
     "ACC":            ("accelerometer.txt",                                 "GRACE-FO 1 accelerometer (calibrated)"),
@@ -36,8 +44,6 @@ FILES = {
     "CERES-1h_ERP":   ("simulate-accelerometer_CERES-syn1deg_erp_only.txt", "ERP only: CERES SYN1deg hourly (SW + LW flux)"),
     "ERA5-1h_ERP":    ("simulate-accelerometer_ERA5_erp_only.txt",          "ERP only: ERA5 hourly (SW + LW flux)"),
 }
-
-PERIOD = ("2026-05-01", "2026-05-31")   # first and last day to evaluate; None = all day directories
 
 # series to read, differences (minuend, subtrahend), remove mean of each difference (per day)
 COMPARISONS = {
@@ -82,11 +88,11 @@ def read_groops_accelerometer(path):
     return data[:, 0], data[:, 1:4]
 
 
-def find_days():
-    """Day directories (YYYY-MM-DD) below DATA_DIR within PERIOD, sorted."""
+def find_days(period):
+    """Day directories (YYYY-MM-DD) below DATA_DIR within period (first, last day), sorted."""
     days = sorted(d for d in DATA_DIR.iterdir() if d.is_dir() and DAY_PATTERN.match(d.name))
-    if PERIOD:
-        days = [d for d in days if PERIOD[0] <= d.name <= PERIOD[1]]
+    if period:
+        days = [d for d in days if period[0] <= d.name <= period[1]]
     return days
 
 
@@ -479,14 +485,15 @@ class Tee:
         with tqdm.external_write_mode(file=sys.stderr):  # keep the progress bar intact
             self.console.write(text)
         self.file.write(text)
+        self.file.flush()
 
     def flush(self):
         self.console.flush()
         self.file.flush()
 
 
-def run_all():
-    days = find_days()
+def run_all(period, out_root):
+    days = find_days(period)
     if not days:
         print(f"no day directories (YYYY-MM-DD) found in {DATA_DIR}")
         return
@@ -516,7 +523,8 @@ def run_all():
             t, data = load_and_align(window, entries)
             keep = (t >= mjd - 1e-9) & (t <= mjd + 1 + 1e-9)
             header = f"{d.name}  |  {int(keep.sum())} epochs"
-            rows = run_comparison(name, cfg, t, data, OUT_DIR / d.name / name, header, plots=PER_DAY_PLOTS, keep=keep)
+            rows = run_comparison(name, cfg, t, data, out_root / "days" / d.name / name, header,
+                                  plots=PER_DAY_PLOTS, keep=keep)
             daily_rows += [{"day": d.name, **r} for r in rows]
             print()
 
@@ -524,20 +532,43 @@ def run_all():
         print(f"===== {name}  all days ({ok[0].name} ... {ok[-1].name}) =====")
         t, data = load_and_align(ok, entries)
         header = f"{ok[0].name} ... {ok[-1].name}  |  {len(ok)} days, {len(t)} epochs"
-        out_all = OUT_DIR / "all"
+        out_all = out_root / "period"
         run_comparison(name, cfg, t, data, out_all / name, header, plots=True)
         plot_daily(daily_rows, name, out_all, name)
         summarize_daily(daily_rows, name, out_all)
         print()
 
 
+def parse_period():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--month", help="evaluate one month, YYYY-MM")
+    parser.add_argument("--start", help="first day, YYYY-MM-DD")
+    parser.add_argument("--end", help="last day, YYYY-MM-DD")
+    args = parser.parse_args()
+    if args.month:
+        first = np.datetime64(args.month + "-01")
+        last = (first.astype("datetime64[M]") + 1).astype("datetime64[D]") - 1
+        return (str(first), str(last)), args.month
+    if args.start or args.end:
+        if not (args.start and args.end):
+            parser.error("--start and --end must be given together")
+        return (args.start, args.end), f"{args.start}_{args.end}"
+    if PERIOD:
+        return PERIOD, f"{PERIOD[0]}_{PERIOD[1]}"
+    return None, "all"
+
+
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    log_path = OUT_DIR / "compare_erp_log.txt"
+    period, label = parse_period()
+    out_root = OUT_DIR / label
+    out_root.mkdir(parents=True, exist_ok=True)
+    log_path = out_root / "compare_erp_log.txt"
     tee = Tee(log_path)
     sys.stdout = tee
     try:
-        run_all()
+        print(f"period {period[0]} ... {period[1]}" if period else "period: all day directories")
+        print(f"output {out_root}\n")
+        run_all(period, out_root)
     finally:
         sys.stdout = tee.console
         tee.file.close()
