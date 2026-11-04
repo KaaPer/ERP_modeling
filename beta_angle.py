@@ -30,7 +30,7 @@ ORBIT_DIR = Path.home() / "Masterarbeit-Data/Orbit"
 OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
 
 # months already evaluated, shaded in the plot
-EVALUATED = {"2026-01": "Jan", "2025-12": "Dez","2026-05": "May", "2026-07": "Jul"}
+EVALUATED = {"2025-11": "Nov","2025-12": "Dez","2026-01": "Jan","2026-02": "Feb","2026-04": "Apr", "2026-05": "May", "2026-07": "Jul"}
 
 
 def first_state(lines):
