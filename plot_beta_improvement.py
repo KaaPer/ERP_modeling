@@ -19,9 +19,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 PLOT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
-BETA_FILE = PLOT_DIR / "beta_angle_2025-06-01_2026-12-31.csv"
-MONTHS = ["2025-12", "2026-01", "2026-05", "2026-07"]
-EXCLUDE_DAYS = ["2026-01-19", "2026-07-04"]   # accelerometer outliers (in case they are still in the stats)
+BETA_FILE = PLOT_DIR / "beta_angle_2025-09-01_2026-08-31.csv"
+MONTHS = ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02",
+          "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"]
+EXCLUDE_DAYS = []   # exclusions are handled in compare_erp.py
 
 REFERENCE = "ACC − CERES-clim"
 MODELS = {"ACC − CERES-1h": "CERES SYN1deg hourly", "ACC − ERA5-1h": "ERA5 hourly"}
