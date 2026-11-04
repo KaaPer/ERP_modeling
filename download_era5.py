@@ -5,7 +5,7 @@ import xarray as xr
 import sys
 
 
-OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/ERA5"
+OUT_DIR = Path.home() / "Masterarbeit-Data/ERA5"
 
 SHORT = {
     "toa_incident_solar_radiation": "tisr",
@@ -74,9 +74,15 @@ def main():
     merged.to_netcdf(target, encoding={"valid_time": {"units": "seconds since 1970-01-01",
                                                       "calendar": "proleptic_gregorian",
                                                       "dtype": "int64"}})
+    n_fields = merged.sizes["valid_time"]
     for d in datasets:
         d.close()
-    print(f"Merged {merged.sizes['valid_time']} hourly fields to {target}")
+    print(f"Merged {n_fields} hourly fields to {target}")
+
+    # remove the parts only after the merged file was written successfully
+    for p in parts:
+        p.unlink()
+        print(f"Deleted {p.name}")
 
 
 if __name__ == "__main__":
