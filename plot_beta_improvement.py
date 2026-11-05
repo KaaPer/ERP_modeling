@@ -80,7 +80,8 @@ def main():
         writer.writerows(rows)
 
     months = list(dict.fromkeys(r["month"] for r in rows))
-    colors = dict(zip(months, plt.rcParams["axes.prop_cycle"].by_key()["color"]))
+    cmap = plt.get_cmap("twilight")        # cyclic: neighbouring months get similar colors, Dec and Jan connect
+    colors = {m: cmap((int(m[5:7]) - 1) / 12) for m in months}
     ab = np.array([r["abs_beta"] for r in rows])
 
     # ---- summary
