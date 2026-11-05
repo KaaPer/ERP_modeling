@@ -1,122 +1,105 @@
-# ERA5 TOA Radiation Downloader
+# ERP modeling: ERA5 and CERES hourly fluxes in GROOPS
 
-Downloads hourly top-of-atmosphere (TOA) radiation fields from the ERA5 reanalysis via the [Copernicus Climate Data Store (CDS)](https://cds.climate.copernicus.eu/), saves each request under a descriptive, auto-generated filename, and merges all parts into one continuous netCDF time series.
+Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbit determination. The GROOPS ERP model was extended by a direct shortwave flux input, so hourly top-of-atmosphere fluxes from ERA5 and CERES SYN1deg can be used instead of the monthly CERES albedo climatology. The scripts in this repository prepare the input data, run the comparison against GRACE-FO 1 accelerometer data and evaluate the results.
 
-Default variables:
+## Repository structure
 
-| CDS variable                    | Short name | Description                             |
-|---------------------------------|------------|-----------------------------------------|
-| `toa_incident_solar_radiation`  | `tisr`     | Incoming solar radiation at TOA         |
-| `top_net_solar_radiation`       | `tsr`      | Net shortwave radiation at TOA          |
-| `top_net_thermal_radiation`     | `ttr`      | Net longwave (thermal) radiation at TOA |
+```
+.
+├── README.md                      this file
+├── download_era5.py               ERA5 TOA radiation, one netCDF per month
+├── download_itsg.py               GRACE-FO orbits and attitude from ITSG
+├── ceres_to_groops.py             CERES SYN1deg-1H -> GROOPS flux files
+├── check_accelerometer.py         gaps and missing days in accelerometer data
+├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
+├── beta_angle.py                  beta angle of GRACE-FO over a period
+├── plot_beta_improvement.py       improvement of hourly inputs vs. beta angle
+├── documentation/                 detailed usage of every script
+└── groops_changes/                changes to GROOPS and their documentation
+```
 
-All three are accumulated fields in J/m² over the **preceding** hour; divide by 3600 to get W/m². `ttr` is a net flux with downward positive, so its values are negative; the outgoing longwave flux is `-ttr/3600`.
+## Workflow
+
+```
+ERA5 (CDS)            CERES SYN1deg-1H        ITSG server
+    |                       |                      |
+download_era5.py      ceres_to_groops.py     download_itsg.py
+    |                       |                      |
+NetCdf2GriddedData-   FileConvert (.txt->.dat)    orbit, attitude
+TimeSeries                  |                      |
+    |                       |                      |
+GriddedDataTimeSeries-      |                      |
+2Era5Flux                   |                      |
+    \_______________________|______________________/
+                            |
+        GROOPS loop: SimulateAccelerometer (6 runs per day)
+        + InstrumentSynchronize with the accelerometer
+                            |
+                    compare_erp.py  (per month, --all)
+                            |
+             beta_angle.py + plot_beta_improvement.py
+```
+
+Per day, six simulations are run: ERP only and full non-gravitational model (drag, SRP, ERP, TRP), each with three ERP inputs: CERES climatology (GROOPS default), CERES SYN1deg hourly and ERA5 hourly.
+
+## Scripts
+
+| Script | Purpose | Documentation |
+|---|---|---|
+| `download_era5.py` | Downloads ERA5 `tisr`, `tsr`, `ttr` for whole months (plus one hour margin) and merges them into one netCDF per month; parallel and resumable. | [download_era5.md](documentation/download_era5.md) |
+| `download_itsg.py` | Downloads and unpacks GRACE-FO 1 reduced-dynamic orbits and attitude from the ITSG server; skips existing files, reports data gaps. | [download_itsg.md](documentation/download_itsg.md) |
+| `ceres_to_groops.py` | Converts CERES SYN1deg-1H SW/LW fluxes into GROOPS GriddedDataTimeSeries files (1° grid, 30 km, spline degree 0), same format as the ERA5 files. | [ceres_to_groops.md](documentation/ceres_to_groops.md) |
+| `check_accelerometer.py` | Lists missing and incomplete days and gaps in an accelerometer file before the simulations. | [check_accelerometer.md](documentation/check_accelerometer.md) |
+| `compare_erp.py` | Compares the simulations with each other and with the accelerometer (high-pass < 6 h), per day, month and over the entire time; automatic and manual exclusion of outlier days. | [compare_erp.md](documentation/compare_erp.md) |
+| `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits. | [beta_angle.md](documentation/beta_angle.md) |
+| `plot_beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [plot_beta_improvement.md](documentation/plot_beta_improvement.md) |
+
+## GROOPS changes
+
+| Document | Content |
+|---|---|
+| [groops_erp_model_process.md](groops_changes/groops_erp_model_process.md) | Overview: why and how ERA5 was integrated into the ERP model, design decisions and settings |
+| [miscAccelerationsRadiationPressure.md](groops_changes/miscAccelerationsRadiationPressure.md) | Change log and line-by-line explanation of the ERP model with the new shortwave flux input |
+| [doc_griddedDataTimeSeries2Era5Flux.md](groops_changes/doc_griddedDataTimeSeries2Era5Flux.md) | Usage of the new program `GriddedDataTimeSeries2Era5Flux` |
+| [griddedDataTimeSeries2Era5Flux.md](groops_changes/griddedDataTimeSeries2Era5Flux.md) | Line-by-line explanation of `GriddedDataTimeSeries2Era5Flux` |
+
+Summary of the changes:
+
+- `MiscAccelerationsRadiationPressure`: new optional input `inputfileShortwaveFluxTimeSeries` (reflected SW flux in W/m², used without illumination geometry; mutually exclusive with albedo).
+- New program `GriddedDataTimeSeries2Era5Flux`: ERA5 accumulations → SW/LW flux files on the CERES grid.
+
+## Data layout
+
+```
+~/Masterarbeit-Data/
+├── ERA5/                 merged ERA5 netCDF per month
+├── CERES/                CERES SYN1deg-1H netCDF per month
+├── Orbit/                GRACEFO-1_reducedDynamicOrbit_<date>.txt
+├── Attitude/             GRACEFO-1_attitude_<date>.txt
+├── Grace_Acc/            gracefo1_accelerometer_<YYYY-MM>.dat
+├── *_sw.dat, *_lw.dat    ERP flux files (ERA5, CERES) for GROOPS
+└── <YYYY-MM-DD>/         simulations and synchronized accelerometer per day
+```
+
+Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`).
+
+## Processing a new month
+
+```bash
+python download_era5.py 2026-03
+python download_itsg.py --start 2026-03-01 --end 2026-03-31
+python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
+# GROOPS: import + fluxes + FileConvert + daily loop for the month
+python compare_erp.py --month 2026-03
+```
+
+After all months: `python compare_erp.py --all` and `python plot_beta_improvement.py`.
 
 ## Requirements
 
-- Python 3.8+
-- [`cdsapi`](https://pypi.org/project/cdsapi/)
-- [`xarray`](https://pypi.org/project/xarray/) with a netCDF backend ([`netCDF4`](https://pypi.org/project/netCDF4/) or `h5netcdf`), needed for merging
-- A CDS account
+- GROOPS with the changes described in `groops_changes/`
+- Python 3.9+: `numpy`, `scipy`, `matplotlib`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
 
 ```bash
-pip install cdsapi xarray netCDF4
+pip install numpy scipy matplotlib xarray netCDF4 cdsapi tqdm
 ```
-
-or with conda:
-
-```bash
-conda install -c conda-forge cdsapi xarray netcdf4
-```
-
-## CDS setup
-
-1. Register at <https://cds.climate.copernicus.eu/> and log in.
-2. Accept the licence on the [ERA5 single levels dataset page](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels) (*Download data* tab → *Terms of use*). Requests fail until this is done.
-3. Copy your personal access token from your CDS profile and create `~/.cdsapirc`:
-
-   ```
-   url: https://cds.climate.copernicus.eu/api
-   key: <PERSONAL-ACCESS-TOKEN>
-   ```
-
-## Usage
-
-Edit the `requests` list in `download_era5.py`, then run:
-
-```bash
-python download_era5.py
-```
-
-The script
-
-1. downloads each request in `requests` to its own file,
-2. merges all parts along `valid_time` into one file, sorted by time.
-
-Files are written to `OUT_DIR` (default `../Masterarbeit/ERA5`, relative to the **script location**). The directory is created if it does not exist. The part files are kept and can be deleted after the merge.
-
-### Configuring the requests
-
-Common settings live in `base`; each entry in `requests` adds the date and hours:
-
-```python
-requests = [
-    {**base, "month": ["08"], "day": ["30"], "time": ["23:00"]},
-    {**base, "month": ["08"], "day": ["31"], "time": [f"{h:02d}:00" for h in range(24)]},
-    {**base, "month": ["09"], "day": ["01"], "time": ["00:00", "01:00"]},
-]
-```
-
-| Key               | Example                          | Notes                                    |
-|-------------------|----------------------------------|------------------------------------------|
-| `variable`        | see table above                  | Any ERA5 single-level variable name      |
-| `year`            | `["2026"]`                       | List of strings                          |
-| `month`           | `["09"]`                         | Zero-padded                              |
-| `day`             | `["01"]`                         | Zero-padded                              |
-| `time`            | `["00:00", ..., "23:00"]`        | Hourly steps                             |
-| `data_format`     | `"netcdf"` or `"grib"`           | Determines file extension                |
-| `download_format` | `"unarchived"` or `"zip"`        | `zip` overrides the extension to `.zip`  |
-
-The CDS combines `year × month × day × time` as a Cartesian product. A time range that does not start and end on full days (or crosses a month boundary) therefore needs **one request per day**, as in the example above. Combining e.g. `month: ["08", "09"]` with `day: ["30", "31", "01"]` would also fetch Aug 1 and Sep 30.
-
-### Which hours to request
-
-ERA5 tags each accumulation at the **end** of its hour: `valid_time` 01:00 contains 00:00–01:00. To cover the calendar day D completely (00:00–24:00), request `valid_time` D 01:00 to D+1 00:00 (24 fields). Add one or two hours on each side as margin for orbit integration.
-
-The example above (`valid_time` Aug 30 23:00 – Sep 1 01:00, 27 fields) covers Aug 30 22:00 – Sep 1 01:00, i.e. all of Aug 31 plus margin.
-
-The requested hours must be **continuous**. Gaps in the merged time series are rejected later by the conversion to GROOPS.
-
-## Output filenames
-
-Each part:
-
-```
-<dataset>_<variables>_<date>_h<hours>.<ext>
-```
-
-Each date component and the hour range collapse to `first-last` if multiple values are requested, e.g.
-
-```
-reanalysis-era5-single-levels_tisr-tsr-ttr_20260831_h00-23.nc
-```
-
-Merged file (first and last requested hour):
-
-```
-<dataset>_<variables>_<YYYYMMDD>h<HH>-<YYYYMMDD>h<HH>.<ext>
-reanalysis-era5-single-levels_tisr-tsr-ttr_20260830h23-20260901h01.nc
-```
-
-The merged file keeps the CDS time encoding (`valid_time` in `seconds since 1970-01-01`), so it can be read directly by GROOPS (`NetCdf2GriddedDataTimeSeries`).
-
-Variables without an entry in `SHORT` keep their full CDS name. Add entries there to shorten them.
-
-**Limitation:** ranges only show the minimum and maximum value, so non-contiguous selections (e.g. days `01`, `15`) appear as `01-15`.
-
-## Notes
-
-- Requests are queued on the CDS side; large requests can take from minutes to hours. Progress is visible under *Your requests* on the CDS website.
-- ERA5 is published with a delay of roughly 5 days. More recent dates are only available as ERA5T (preliminary) data.
-- The CDS limits request size. Split very large requests (e.g. by month) if they are rejected.
-- Merging requires `netCDF4` or `h5netcdf`. Without one of them, xarray fails with `found the following matches with the input file in xarray's IO backends`; the downloaded parts are kept and only the merge has to be repeated.
