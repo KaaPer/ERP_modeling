@@ -13,9 +13,21 @@ Output (OUT_DIR/<period>/, one folder per evaluated period):
   period/<comparison>_daily_*       daily statistics over time, summary over all days
   compare_erp_log.txt               console output
 
+Excluded days (acc comparison)
+------------------------------
+automatic: a day is excluded if the daily RMS of the reference residual (ACC - CERES-clim) exceeds
+           a factor times the median of its calendar month, per axis (default x > 2.0, z > 1.5),
+           so monthly runs and the evaluation over the entire time exclude the same days:
+           x catches geomagnetic storms (drag model errors), z accelerometer / eclipse events
+manual:    "exclude_days" in COMPARISONS and/or --exclude on the command line
+All excluded days and the reason are written to the log and to period/<comparison>_excluded_days.csv.
+
 Usage:
   python compare_erp.py --month 2026-05
+  python compare_erp.py --month 2026-05 --exclude 2026-05-12 2026-05-13
+  python compare_erp.py --month 2026-05 --no-auto-exclude
   python compare_erp.py --start 2026-05-01 --end 2026-05-15
+  python compare_erp.py --all           # all day directories together (no per-day plots by default)
   python compare_erp.py                 # period from PERIOD below
 """
 import argparse
@@ -57,7 +69,9 @@ COMPARISONS = {
     "acc": {"series": ["ACC", "CERES-clim", "CERES-1h", "ERA5-1h"],
             "pairs": [("ACC", "CERES-clim"), ("ACC", "CERES-1h"), ("ACC", "ERA5-1h")],
             "remove_mean": True, "highpass_hours": 6.0,
-            "exclude_days": ["2026-01-19"]},   # accelerometer outlier
+            "exclude_days": [],     # manual exclusions in addition to the automatic rule (and --exclude)
+            # automatic exclusion: daily RMS of `reference` > factor x median of the period, per axis
+            "auto_exclude": {"reference": "ACC − CERES-clim", "factors": {"x": 2.0, "z": 1.5}}},
 }
 
 HIGHPASS_ORDER = 4                 # Butterworth order, applied forward and backward (zero phase)
@@ -328,14 +342,19 @@ def plot_daily(rows, comparison, out_dir, title):
             for label in labels:
                 vals = [next((r[key] for r in rows if r["day"] == d and r["difference"] == label and r["axis"] == ax), np.nan)
                         for d in days]
-                axs[k].plot(x, np.array(vals) / UNIT, "o-", ms=4, lw=1, label=label)
+                axs[k].plot(x, np.array(vals) / UNIT, "o-", ms=4 if len(days) <= 40 else 2, lw=1, label=label)
             axs[k].set_ylabel(f"{ylabel} Δ{ax} [{UNIT_LABEL}]")
             axs[k].grid(alpha=0.3)
             axs[k].ticklabel_format(axis="y", style="plain", useOffset=False)
             if key == "mean_diff":
                 axs[k].axhline(0, color="0.3", lw=0.6)
         axs[0].legend(loc="upper right", fontsize=8)
-        axs[-1].set_xticks(x, days, rotation=30, ha="right")
+        step = max(1, len(days) // 40)            # at most ~40 labels
+        axs[-1].set_xticks(x[::step], days[::step], rotation=30, ha="right")
+        if len(days) > 40:
+            for a in axs:
+                for xm in [i for i, d in enumerate(days) if d.endswith("-01")]:   # month boundaries
+                    a.axvline(xm, color="0.6", lw=0.6, ls="--")
         fig.suptitle(f"{title}: {ylabel} per day", fontsize=10)
         fig.tight_layout(rect=(0, 0, 1, 0.97))
         path = out_dir / f"{comparison}_daily_{fname}.png"
@@ -492,7 +511,32 @@ class Tee:
         self.file.flush()
 
 
-def run_all(period, out_root):
+def auto_outliers(daily_rows, rule):
+    """Days whose daily RMS of rule['reference'] exceeds factor x median (per axis).
+    Returns {day: reason} and the medians used."""
+    flagged, medians = {}, {}
+    for ax, factor in rule["factors"].items():
+        vals = {r["day"]: r["rms_diff"] for r in daily_rows if r["difference"] == rule["reference"] and r["axis"] == ax}
+        for month in sorted({day[:7] for day in vals}):       # median per calendar month
+            month_vals = {d: v for d, v in vals.items() if d.startswith(month)}
+            med = float(np.median(list(month_vals.values())))
+            medians[(month, ax)] = med
+            for day, v in month_vals.items():
+                if v > factor * med:
+                    reason = f"{ax}: {v / UNIT:.2f} {UNIT_LABEL} = {v / med:.2f} x median {month} (> {factor:g})"
+                    flagged[day] = f"{flagged[day]}; {reason}" if day in flagged else reason
+    return dict(sorted(flagged.items())), medians
+
+
+def write_excluded(path, excluded):
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["day", "rule", "reason"])
+        for day, (rule, reason) in sorted(excluded.items()):
+            writer.writerow([day, rule, reason])
+
+
+def run_all(period, out_root, extra_exclude=(), auto_exclude=True, day_plots=PER_DAY_PLOTS):
     days = find_days(period)
     if not days:
         print(f"no day directories (YYYY-MM-DD) found in {DATA_DIR}")
@@ -501,9 +545,19 @@ def run_all(period, out_root):
 
     for name, cfg in COMPARISONS.items():
         entries = {n: FILES[n] for n in cfg["series"]}
-        excluded = [d for d in days if d.name in cfg.get("exclude_days", [])]
+        rule = cfg.get("auto_exclude") if auto_exclude else None
+        manual = set(cfg.get("exclude_days", []))
+        if rule:  # command-line exclusions apply to comparisons with an automatic rule (accelerometer)
+            manual |= set(extra_exclude)
+        excluded_log = {}   # day -> (rule, reason)
+        excluded = [d for d in days if d.name in manual]
+        for d in excluded:
+            excluded_log[d.name] = ("manual", "exclude_days / --exclude")
         if excluded:
-            print(f"{name}: excluding {', '.join(d.name for d in excluded)}")
+            print(f"{name}: manually excluded {', '.join(d.name for d in excluded)}")
+        if rule:
+            print(f"{name}: automatic exclusion: daily RMS({rule['reference']}) > "
+                  + ", ".join(f"{f:g} x median in {ax}" for ax, f in rule["factors"].items()))
         ok, missing = available_days([d for d in days if d not in excluded], entries)
         if missing:
             print(f"{name}: skipping days with missing files: {', '.join(d.name for d in missing)}")
@@ -524,9 +578,30 @@ def run_all(period, out_root):
             keep = (t >= mjd - 1e-9) & (t <= mjd + 1 + 1e-9)
             header = f"{d.name}  |  {int(keep.sum())} epochs"
             rows = run_comparison(name, cfg, t, data, out_root / "days" / d.name / name, header,
-                                  plots=PER_DAY_PLOTS, keep=keep)
+                                  plots=day_plots, keep=keep)
             daily_rows += [{"day": d.name, **r} for r in rows]
             print()
+
+        # automatic exclusion, based on the daily statistics of the whole period
+        if rule:
+            flagged, medians = auto_outliers(daily_rows, rule)
+            print(f"{name}: monthly medians of the daily RMS({rule['reference']}) [{UNIT_LABEL}]:")
+            for month in sorted({m for m, _ in medians}):
+                print(f"  {month}  " + ", ".join(f"{ax} {medians[(month, ax)] / UNIT:.3f}"
+                                                 for (m, ax) in medians if m == month))
+            if flagged:
+                print(f"{name}: automatically excluded {len(flagged)} day(s):")
+                for day, reason in flagged.items():
+                    print(f"  {day}  {reason}")
+                    excluded_log[day] = ("automatic", reason)
+                daily_rows = [r for r in daily_rows if r["day"] not in flagged]
+                ok = [d for d in ok if d.name not in flagged]
+            else:
+                print(f"{name}: no day excluded automatically")
+            print()
+        if not ok:
+            print(f"{name}: no day left after exclusion\n")
+            continue
 
         # all days together
         print(f"===== {name}  all days ({ok[0].name} ... {ok[-1].name}) =====")
@@ -536,6 +611,9 @@ def run_all(period, out_root):
         run_comparison(name, cfg, t, data, out_all / name, header, plots=True)
         plot_daily(daily_rows, name, out_all, name)
         summarize_daily(daily_rows, name, out_all)
+        if excluded_log:
+            write_excluded(out_all / f"{name}_excluded_days.csv", excluded_log)
+            print(f"  saved {name}_excluded_days.csv ({len(excluded_log)} days)")
         print()
 
 
@@ -544,22 +622,37 @@ def parse_period():
     parser.add_argument("--month", help="evaluate one month, YYYY-MM")
     parser.add_argument("--start", help="first day, YYYY-MM-DD")
     parser.add_argument("--end", help="last day, YYYY-MM-DD")
+    parser.add_argument("--all", action="store_true", help="evaluate all day directories together")
+    parser.add_argument("--day-plots", dest="day_plots", action="store_true", default=None,
+                        help="write plots for every day (default: on for months/periods, off for --all)")
+    parser.add_argument("--no-day-plots", dest="day_plots", action="store_false")
+    parser.add_argument("--exclude", nargs="+", default=[], metavar="YYYY-MM-DD",
+                        help="days to exclude from the accelerometer comparison, in addition to the rules")
+    parser.add_argument("--no-auto-exclude", action="store_true", help="disable the automatic exclusion rule")
     args = parser.parse_args()
+    opts = {"extra_exclude": args.exclude, "auto_exclude": not args.no_auto_exclude,
+            "day_plots": PER_DAY_PLOTS if args.day_plots is None else args.day_plots}
+    if args.all:
+        if args.month or args.start or args.end:
+            parser.error("--all cannot be combined with --month/--start/--end")
+        if args.day_plots is None:
+            opts["day_plots"] = False
+        return None, "all", opts
     if args.month:
         first = np.datetime64(args.month + "-01")
         last = (first.astype("datetime64[M]") + 1).astype("datetime64[D]") - 1
-        return (str(first), str(last)), args.month
+        return (str(first), str(last)), args.month, opts
     if args.start or args.end:
         if not (args.start and args.end):
             parser.error("--start and --end must be given together")
-        return (args.start, args.end), f"{args.start}_{args.end}"
+        return (args.start, args.end), f"{args.start}_{args.end}", opts
     if PERIOD:
-        return PERIOD, f"{PERIOD[0]}_{PERIOD[1]}"
-    return None, "all"
+        return PERIOD, f"{PERIOD[0]}_{PERIOD[1]}", opts
+    return None, "all", opts
 
 
 def main():
-    period, label = parse_period()
+    period, label, opts = parse_period()
     out_root = OUT_DIR / label
     out_root.mkdir(parents=True, exist_ok=True)
     log_path = out_root / "compare_erp_log.txt"
@@ -568,7 +661,11 @@ def main():
     try:
         print(f"period {period[0]} ... {period[1]}" if period else "period: all day directories")
         print(f"output {out_root}\n")
-        run_all(period, out_root)
+        if opts["extra_exclude"]:
+            print(f"command line: excluding {', '.join(opts['extra_exclude'])} (accelerometer comparison)")
+        if not opts["auto_exclude"]:
+            print("command line: automatic exclusion disabled")
+        run_all(period, out_root, **opts)
     finally:
         sys.stdout = tee.console
         tee.file.close()
