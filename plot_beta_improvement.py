@@ -26,7 +26,7 @@ EXCLUDE_DAYS = []   # exclusions are handled in compare_erp.py
 
 REFERENCE = "ACC − CERES-clim"
 MODELS = {"ACC − CERES-1h": "CERES SYN1deg hourly", "ACC − ERA5-1h": "ERA5 hourly"}
-BINS = [0, 20, 40, 55, 62, 66, 90]            # |beta| bins for the summary [deg]
+BINS = [0, 10, 20, 30, 40, 50, 60, 70, 90]    # |beta| bins for the summary table and the binned means [deg]
 
 
 def load_beta(path):
@@ -49,6 +49,32 @@ def load_month(month, axis):
         if r["axis"] == axis and r["day"] not in EXCLUDE_DAYS:
             out.setdefault(r["day"], {})[r["difference"]] = float(r["rms_diff"])
     return out
+
+
+def regress(y, columns, names):
+    """Least squares y = c0 + sum(c_i * x_i); returns coefficients, standard errors, R², residual RMS."""
+    X = np.column_stack([np.ones(len(y))] + columns)
+    coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+    res = y - X @ coef
+    dof = len(y) - X.shape[1]
+    s2 = res @ res / dof
+    se = np.sqrt(np.diag(s2 * np.linalg.inv(X.T @ X)))
+    r2 = 1 - res @ res / ((y - y.mean()) @ (y - y.mean()))
+    return dict(zip(["const"] + names, zip(coef, se))), r2, np.sqrt(s2)
+
+
+def hinge_fit(y, ab, extra=(), extra_names=()):
+    """Plateau + linear breakdown: y = a + k * max(0, |beta| - b0) (+ extra terms).
+    The knee b0 is found by grid search (20...75 deg, 0.5 deg steps)."""
+    best = None
+    for b0 in np.arange(20, 75.01, 0.5):
+        cols = [np.maximum(0, ab - b0)] + list(extra)
+        coef, r2, srms = regress(y, cols, ["slope"] + list(extra_names))
+        if best is None or r2 > best[1]:
+            best = (b0, r2, srms, coef)
+    b0, r2, srms, coef = best
+    zero = b0 - coef["const"][0] / coef["slope"][0] if coef["slope"][0] > 0 else np.nan
+    return b0, coef, r2, srms, zero
 
 
 def main():
@@ -91,9 +117,24 @@ def main():
         y = np.array([r[label] for r in rows])
         ok = np.isfinite(y)
         r_corr = np.corrcoef(ab[ok], y[ok])[0, 1]
-        slope, icpt = np.polyfit(ab[ok], y[ok], 1)
-        print(f"{name}: r(|beta|) = {r_corr:.2f}, fit {icpt:+.1f} % {slope:+.2f} %/deg "
-              f"(zero crossing at |beta| = {-icpt / slope:.0f} deg)")
+        dec = np.array([r["declination"] for r in rows])
+        print(f"{name}: {ok.sum()} days, mean {y[ok].mean():+.1f} %, better than climatology on "
+              f"{(y[ok] < 0).sum()}/{ok.sum()} days, r(|beta|) = {r_corr:.2f}")
+        coef, r2, srms = regress(y[ok], [ab[ok]], ["|beta|"])
+        print(f"  linear in |beta|: R² = {r2:.2f}, residual RMS {srms:.1f} %, "
+              f"{coef['const'][0]:+.1f} % {coef['|beta|'][0]:+.3f} %/deg")
+        for title, extra, names in (("plateau + breakdown", (), ()),
+                                    ("plateau + breakdown + declination", (dec[ok],), ("declination",))):
+            b0, coef, r2, srms, zero = hinge_fit(y[ok], ab[ok], extra, names)
+            print(f"  {title}: R² = {r2:.2f}, residual RMS {srms:.1f} %")
+            print(f"    plateau      {coef['const'][0]:+8.2f} ± {coef['const'][1]:.2f} %  (for |beta| < {b0:.1f} deg"
+                  + (", declination 0" if names else "") + ")")
+            print(f"    breakdown    {coef['slope'][0]:+8.3f} ± {coef['slope'][1]:.3f} %/deg above {b0:.1f} deg")
+            if names:
+                c, e = coef["declination"]
+                print(f"    declination  {c:+8.3f} ± {e:.3f} %/deg  (t = {c / e:+.1f}), "
+                      f"summer (+23 deg) vs. winter (-23 deg): {46 * c:+.1f} percentage points")
+            print(f"    zero crossing at |beta| = {zero:.0f} deg")
         print(f"  {'|beta| bin':<12}" + "".join(f"{m:>12}" for m in months) + f"{'all':>12}")
         for lo, hi in zip(BINS[:-1], BINS[1:]):
             line = f"  {f'{lo}-{hi}':<12}"
@@ -113,10 +154,21 @@ def main():
             sel = np.array([r["month"] == m for r in rows])
             ax.scatter(ab[sel], y[sel], s=22, color=colors[m], label=m, alpha=0.85)
         ok = np.isfinite(y)
-        slope, icpt = np.polyfit(ab[ok], y[ok], 1)
-        xs = np.linspace(ab.min(), ab.max(), 50)
-        ax.plot(xs, icpt + slope * xs, "k--", lw=1,
-                label=f"linear fit, r = {np.corrcoef(ab[ok], y[ok])[0, 1]:.2f}")
+        # binned means with standard error
+        centers, means, sems = [], [], []
+        for lo, hi in zip(BINS[:-1], BINS[1:]):
+            sel = ok & (ab >= lo) & (ab < hi)
+            if sel.sum() >= 3:
+                centers.append(ab[sel].mean())
+                means.append(y[sel].mean())
+                sems.append(y[sel].std(ddof=1) / np.sqrt(sel.sum()))
+        ax.errorbar(centers, means, yerr=sems, fmt="s", color="k", ms=6, capsize=3, lw=1.2, zorder=5,
+                    label="mean per |β| bin ± standard error")
+        # plateau + breakdown fit in |beta|
+        b0, coef, r2, _, zero = hinge_fit(y[ok], ab[ok])
+        xs = np.linspace(0, ab.max(), 200)
+        ax.plot(xs, coef["const"][0] + coef["slope"][0] * np.maximum(0, xs - b0), "k--", lw=1.2, zorder=4,
+                label=f"plateau {coef['const'][0]:.0f} % up to {b0:.0f}°, zero at {zero:.0f}° (R² = {r2:.2f})")
         ax.axhline(0, color="0.3", lw=0.8)
         ax.set_xlabel("|β| [deg]")
         ax.set_title(name, fontsize=10)
