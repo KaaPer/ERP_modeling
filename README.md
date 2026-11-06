@@ -15,7 +15,7 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── beta_angle.py                  beta angle of GRACE-FO over a period
 ├── plot_beta_improvement.py       improvement of hourly inputs vs. beta angle
 ├── plot_highpass_response.py      frequency response of the 6 h high-pass (thesis figure)
-├── plot_flux_maps.py              ERA5 vs. CERES reflected SW flux for one hour (thesis figure)
+├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
 ├── documentation/                 detailed usage of every script
 └── groops_changes/                changes to GROOPS and their documentation
 ```
@@ -58,14 +58,14 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 
 ## Thesis figures
 
-Two small scripts produce figures for the thesis that are not part of the evaluation chain. Both write PDF and PNG to `~/Masterarbeit/Masterarbeit/Plots` and use a serif font with Computer Modern math to match LaTeX.
+Two small scripts produce material for thesis figures that is not part of the evaluation chain. Both write to `~/Masterarbeit/Masterarbeit/Plots`; the filter response as PDF and PNG with a serif font and Computer Modern math to match LaTeX.
 
 | Script | Figure | Usage |
 |---|---|---|
 | `plot_highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python plot_highpass_response.py` |
-| `plot_flux_maps.py` | Reflected shortwave flux for one hour: ERA5 (0.25°), CERES SYN1deg-1H (1°) and their difference (ERA5 averaged to 1°). ERA5 is selected by the end of the hour, CERES by its middle. Prints global means and the RMS of the difference. Coastlines only if `cartopy` is installed. | `python plot_flux_maps.py --hour 2026-04-17T12:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` |
+| `flux_difference.py` | Difference of the reflected shortwave exitance ERA5 − CERES SYN1deg-1H for one hour on the 1° CERES grid (ERA5 as cos-latitude weighted block mean), saved as `Plots/flux_difference_<YYYYMMDD>T<HHMM>.nc` (variable `M_r_diff` in W/m²). ERA5 is selected by the end of the hour, CERES by its middle. Prints the area-weighted mean and RMS, also stored as file attributes. | `python flux_difference.py --hour 2026-01-15T11:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` |
 
-Without arguments, `plot_flux_maps.py` uses 2026-04-17 12:00 UTC and the April 2026 files in `~/Masterarbeit-Data/ERA5` and `~/Masterarbeit-Data/CERES`.
+Without arguments, `flux_difference.py` uses 2026-01-15 11:00–12:00 UTC and the January 2026 files in `~/Masterarbeit-Data/ERA5` and `~/Masterarbeit-Data/CERES`.
 
 ## GROOPS changes
 
@@ -112,7 +112,6 @@ After all months: `python compare_erp.py --all` and `python plot_beta_improvemen
 
 - GROOPS with the changes described in `groops_changes/`
 - Python 3.9+: `numpy`, `scipy`, `matplotlib`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
-- optional: `cartopy` (coastlines in `plot_flux_maps.py`)
 
 ```bash
 pip install numpy scipy matplotlib xarray netCDF4 cdsapi tqdm
