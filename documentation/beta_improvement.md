@@ -1,4 +1,4 @@
-# plot_beta_improvement.py
+# beta_improvement.py
 
 Plots the daily improvement of the hourly ERP inputs (CERES SYN1deg hourly, ERA5 hourly) over the CERES climatology against the beta angle, across all evaluated months. This is the summary figure of the geometry and seasonal dependence.
 
@@ -11,9 +11,9 @@ Plots the daily improvement of the hourly ERP inputs (CERES SYN1deg hourly, ERA5
 ## Usage
 
 ```bash
-python plot_beta_improvement.py                       # all months in MONTHS, axis z
-python plot_beta_improvement.py --axis x
-python plot_beta_improvement.py --months 2026-01 2026-05 2026-07
+python beta_improvement.py                       # all months in MONTHS, axis z
+python beta_improvement.py --axis x
+python beta_improvement.py --months 2026-01 2026-05 2026-07
 ```
 
 | Argument | Default | Effect |

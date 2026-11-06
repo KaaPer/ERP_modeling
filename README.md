@@ -13,8 +13,8 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── check_accelerometer.py         gaps and missing days in accelerometer data
 ├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
 ├── beta_angle.py                  beta angle of GRACE-FO over a period
-├── plot_beta_improvement.py       improvement of hourly inputs vs. beta angle
-├── plot_highpass_response.py      frequency response of the 6 h high-pass (thesis figure)
+├── beta_improvement.py       improvement of hourly inputs vs. beta angle
+├── highpass_response.py      frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
 ├── documentation/                 detailed usage of every script
 └── groops_changes/                changes to GROOPS and their documentation
@@ -39,7 +39,7 @@ GriddedDataTimeSeries-      |                      |
                             |
                     compare_erp.py  (per month, --all)
                             |
-             beta_angle.py + plot_beta_improvement.py
+             beta_angle.py + beta_improvement.py
 ```
 
 Per day, six simulations are run: ERP only and full non-gravitational model (drag, SRP, ERP, TRP), each with three ERP inputs: CERES climatology (GROOPS default), CERES SYN1deg hourly and ERA5 hourly.
@@ -54,7 +54,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `check_accelerometer.py` | Lists missing and incomplete days and gaps in an accelerometer file before the simulations. | [check_accelerometer.md](documentation/check_accelerometer.md) |
 | `compare_erp.py` | Compares the simulations with each other and with the accelerometer (high-pass < 6 h), per day, month and over the entire time; automatic and manual exclusion of outlier days. | [compare_erp.md](documentation/compare_erp.md) |
 | `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits. | [beta_angle.md](documentation/beta_angle.md) |
-| `plot_beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [plot_beta_improvement.md](documentation/plot_beta_improvement.md) |
+| `beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [beta_improvement.md](documentation/beta_improvement.md) |
 
 ## Thesis figures
 
@@ -62,7 +62,7 @@ Two small scripts produce material for thesis figures that is not part of the ev
 
 | Script | Figure | Usage |
 |---|---|---|
-| `plot_highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python plot_highpass_response.py` |
+| `highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python highpass_response.py` |
 | `flux_difference.py` | Difference of the reflected shortwave exitance ERA5 − CERES SYN1deg-1H for one hour on the 1° CERES grid (ERA5 as cos-latitude weighted block mean), saved as `Plots/flux_difference_<YYYYMMDD>T<HHMM>.nc` (variable `M_r_diff` in W/m²). ERA5 is selected by the end of the hour, CERES by its middle. Prints the area-weighted mean and RMS, also stored as file attributes. | `python flux_difference.py --hour 2026-01-15T11:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` |
 
 Without arguments, `flux_difference.py` uses 2026-01-15 11:00–12:00 UTC and the January 2026 files in `~/Masterarbeit-Data/ERA5` and `~/Masterarbeit-Data/CERES`.
@@ -106,7 +106,7 @@ python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_202603
 python compare_erp.py --month 2026-03
 ```
 
-After all months: `python compare_erp.py --all` and `python plot_beta_improvement.py`.
+After all months: `python compare_erp.py --all` and `python beta_improvement.py`.
 
 ## Requirements
 
