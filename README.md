@@ -14,6 +14,8 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
 ├── beta_angle.py                  beta angle of GRACE-FO over a period
 ├── plot_beta_improvement.py       improvement of hourly inputs vs. beta angle
+├── plot_highpass_response.py      frequency response of the 6 h high-pass (thesis figure)
+├── plot_flux_maps.py              ERA5 vs. CERES reflected SW flux for one hour (thesis figure)
 ├── documentation/                 detailed usage of every script
 └── groops_changes/                changes to GROOPS and their documentation
 ```
@@ -54,11 +56,22 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits. | [beta_angle.md](documentation/beta_angle.md) |
 | `plot_beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [plot_beta_improvement.md](documentation/plot_beta_improvement.md) |
 
+## Thesis figures
+
+Two small scripts produce figures for the thesis that are not part of the evaluation chain. Both write PDF and PNG to `~/Masterarbeit/Masterarbeit/Plots` and use a serif font with Computer Modern math to match LaTeX.
+
+| Script | Figure | Usage |
+|---|---|---|
+| `plot_highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python plot_highpass_response.py` |
+| `plot_flux_maps.py` | Reflected shortwave flux for one hour: ERA5 (0.25°), CERES SYN1deg-1H (1°) and their difference (ERA5 averaged to 1°). ERA5 is selected by the end of the hour, CERES by its middle. Prints global means and the RMS of the difference. Coastlines only if `cartopy` is installed. | `python plot_flux_maps.py --hour 2026-04-17T12:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` |
+
+Without arguments, `plot_flux_maps.py` uses 2026-04-17 12:00 UTC and the April 2026 files in `~/Masterarbeit-Data/ERA5` and `~/Masterarbeit-Data/CERES`.
+
 ## GROOPS changes
 
 | Document | Content |
 |---|---|
-| [groops_erp_model_process.md](groops_changes/groops_erp_model_process.md) | Overview: why and how ERA5 was integrated into the ERP model, design decisions and settings |
+| [groops_erp_model_prcoess.md](groops_changes/groops_erp_model_prcoess.md) | Overview: why and how ERA5 was integrated into the ERP model, design decisions and settings |
 | [miscAccelerationsRadiationPressure.md](groops_changes/miscAccelerationsRadiationPressure.md) | Change log and line-by-line explanation of the ERP model with the new shortwave flux input |
 | [doc_griddedDataTimeSeries2Era5Flux.md](groops_changes/doc_griddedDataTimeSeries2Era5Flux.md) | Usage of the new program `GriddedDataTimeSeries2Era5Flux` |
 | [griddedDataTimeSeries2Era5Flux.md](groops_changes/griddedDataTimeSeries2Era5Flux.md) | Line-by-line explanation of `GriddedDataTimeSeries2Era5Flux` |
@@ -99,6 +112,7 @@ After all months: `python compare_erp.py --all` and `python plot_beta_improvemen
 
 - GROOPS with the changes described in `groops_changes/`
 - Python 3.9+: `numpy`, `scipy`, `matplotlib`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
+- optional: `cartopy` (coastlines in `plot_flux_maps.py`)
 
 ```bash
 pip install numpy scipy matplotlib xarray netCDF4 cdsapi tqdm
