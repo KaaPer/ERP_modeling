@@ -11,10 +11,11 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── download_itsg.py               GRACE-FO orbits and attitude from ITSG
 ├── ceres_to_groops.py             CERES SYN1deg-1H -> GROOPS flux files
 ├── check_accelerometer.py         gaps and missing days in accelerometer data
+├── check_climatology.py           check that a GROOPS climatology repeats the same 12 months
 ├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
 ├── beta_angle.py                  beta angle of GRACE-FO over a period
-├── beta_improvement.py       improvement of hourly inputs vs. beta angle
-├── highpass_response.py      frequency response of the 6 h high-pass (thesis figure)
+├── beta_improvement.py            improvement of hourly inputs vs. beta angle
+├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
 ├── documentation/                 detailed usage of every script
 └── groops_changes/                changes to GROOPS and their documentation
@@ -53,6 +54,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `ceres_to_groops.py` | Converts CERES SYN1deg-1H SW/LW fluxes into GROOPS GriddedDataTimeSeries files (1° grid, 30 km, spline degree 0), same format as the ERA5 files. | [ceres_to_groops.md](documentation/ceres_to_groops.md) |
 | `check_accelerometer.py` | Lists missing and incomplete days and gaps in an accelerometer file before the simulations. | [check_accelerometer.md](documentation/check_accelerometer.md) |
 | `compare_erp.py` | Compares the simulations with each other and with the accelerometer (high-pass < 6 h), per day, month and over the entire time; automatic and manual exclusion of outlier days. | [compare_erp.md](documentation/compare_erp.md) |
+| `check_climatology.py` | Checks whether a GROOPS GriddedDataTimeSeries (text format) is a repeating monthly climatology: monthly nodes and one distinct field per calendar month; lists deviating years. Used to verify the CERES SYN1deg climatology in `groopsDataDir`. | [check_climatology.md](documentation/check_climatology.md) |
 | `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits. | [beta_angle.md](documentation/beta_angle.md) |
 | `beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [beta_improvement.md](documentation/beta_improvement.md) |
 
