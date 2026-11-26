@@ -1,8 +1,8 @@
 """Download ERA5 TOA radiation (tisr, tsr, ttr) for whole months, one merged netCDF per month.
 
-For each month the requests cover valid_time (last day of previous month) 23:00 ... (first day of
-next month) 01:00, i.e. the full month plus one hour margin on each side (ERA5 accumulations are
-tagged at the end of the hour). Parts are merged into one file and deleted afterwards.
+For each month the requests cover valid_time (first day) 01:00 ... (first day of next month) 00:00.
+ERA5 accumulations are tagged at the end of the hour, so this is exactly the hours of the month.
+Parts are merged into one file and deleted afterwards.
 Months whose merged file already exists are skipped.
 
 Usage:
@@ -40,19 +40,18 @@ base = {
 
 
 def month_requests(month):
-    """Requests for one month 'YYYY-MM': previous day 23:00, all hours of the month, next day 00:00 and 01:00."""
+    """Requests for one month 'YYYY-MM': first day 01:00-23:00, remaining days all hours, next day 00:00."""
     first = date.fromisoformat(month + "-01")
     nxt = (first + timedelta(days=32)).replace(day=1)
     last = nxt - timedelta(days=1)
-    prev = first - timedelta(days=1)
 
     def req(d, days, times):
         return {**base, "year": [f"{d.year}"], "month": [f"{d.month:02d}"], "day": days, "time": times}
 
     return [
-        req(prev, [f"{prev.day:02d}"], ["23:00"]),
-        req(first, [f"{d:02d}" for d in range(1, last.day + 1)], [f"{h:02d}:00" for h in range(24)]),
-        req(nxt, ["01"], ["00:00", "01:00"]),
+        req(first, ["01"], [f"{h:02d}:00" for h in range(1, 24)]),
+        req(first, [f"{d:02d}" for d in range(2, last.day + 1)], [f"{h:02d}:00" for h in range(24)]),
+        req(nxt, ["01"], ["00:00"]),
     ]
 
 

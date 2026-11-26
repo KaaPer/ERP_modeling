@@ -43,15 +43,15 @@ python download_era5.py 2025-09 2025-10 2026-08 --parallel 3
 
 ## What is requested
 
-Per month, three requests (the CDS combines year × month × day × time as a Cartesian product, so a range across month boundaries needs separate requests):
+Per month, three requests (the CDS combines year × month × day × time as a Cartesian product, so the first day and the following day need separate requests):
 
-| Request | valid_time | Purpose |
+| Request | valid_time | Covers |
 |---|---|---|
-| 1 | last day of the previous month, 23:00 | one hour margin before the month |
-| 2 | all days of the month, 00:00–23:00 | the month |
-| 3 | first day of the next month, 00:00 and 01:00 | end of the last hour + one hour margin |
+| 1 | first day of the month, 01:00–23:00 | 00:00–23:00 of the first day |
+| 2 | remaining days of the month, 00:00–23:00 | 23:00 of the first day to 23:00 of the last day |
+| 3 | first day of the next month, 00:00 | last hour of the month |
 
-Because accumulations are tagged at the end of the hour, this covers the previous day 22:00 to the next month 01:00, i.e. the complete month with one hour margin on each side. Month lengths and year changes are handled automatically.
+Because accumulations are tagged at the end of the hour, this covers exactly the month, from 00:00 on the first day to 00:00 on the first day of the next month. Month lengths, leap years and year changes are handled automatically.
 
 ## Output
 
@@ -59,7 +59,7 @@ Because accumulations are tagged at the end of the hour, this covers the previou
 
 ```
 reanalysis-era5-single-levels_tisr-tsr-ttr_<YYYYMMDD>h<HH>-<YYYYMMDD>h<HH>.nc
-e.g. reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01.nc
+e.g. reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00.nc
 ```
 
 The time axis is written as `valid_time` in `seconds since 1970-01-01`, as in the original CDS files. The three part files are deleted after a successful merge.

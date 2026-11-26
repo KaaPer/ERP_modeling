@@ -50,7 +50,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 
 | Script | Purpose | Documentation |
 |---|---|---|
-| `download_era5.py` | Downloads ERA5 `tisr`, `tsr`, `ttr` for whole months (plus one hour margin) and merges them into one netCDF per month; parallel and resumable. | [download_era5.md](documentation/download_era5.md) |
+| `download_era5.py` | Downloads ERA5 `tisr`, `tsr`, `ttr` for whole months and merges them into one netCDF per month; parallel and resumable. | [download_era5.md](documentation/download_era5.md) |
 | `download_itsg.py` | Downloads and unpacks GRACE-FO 1 reduced-dynamic orbits and attitude from the ITSG server; skips existing files, reports data gaps. | [download_itsg.md](documentation/download_itsg.md) |
 | `ceres_to_groops.py` | Converts CERES SYN1deg-1H SW/LW fluxes into GROOPS GriddedDataTimeSeries files (1° grid, 30 km, spline degree 0), same format as the ERA5 files. | [ceres_to_groops.md](documentation/ceres_to_groops.md) |
 | `check_accelerometer.py` | Lists missing and incomplete days and gaps in an accelerometer file before the simulations. | [check_accelerometer.md](documentation/check_accelerometer.md) |
