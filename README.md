@@ -16,6 +16,7 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
 ├── beta_angle.py                  beta angle of GRACE-FO over a period
 ├── beta_improvement.py            improvement of hourly inputs vs. beta angle
+├── argument_of_latitude.py        residual change and ERP differences vs. argument of latitude
 ├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
 ├── documentation/                 detailed usage of every script
@@ -42,6 +43,8 @@ GriddedDataTimeSeries-      |                      |
                     compare_erp.py  (per month, --all)
                             |
              beta_angle.py + beta_improvement.py
+                            |
+                  argument_of_latitude.py
 ```
 
 Per day, six simulations are run: ERP only and full non-gravitational model (drag, SRP, ERP, TRP), each with three ERP inputs: CERES climatology (GROOPS default), CERES SYN1deg hourly and ERA5 hourly.
@@ -59,6 +62,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `check_climatology.py` | Checks whether a GROOPS GriddedDataTimeSeries (text format) is a repeating monthly climatology: monthly nodes and one distinct field per calendar month; lists deviating years. Used to verify the CERES SYN1deg climatology in `groopsDataDir`. | [check_climatology.md](documentation/check_climatology.md) |
 | `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits. | [beta_angle.md](documentation/beta_angle.md) |
 | `beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [beta_improvement.md](documentation/beta_improvement.md) |
+| `argument_of_latitude.py` | Maps the per-bin change of the high-pass residual RMS (or the ERP-only differences) over day × argument of latitude u, with the subsolar point u_sun overlaid; optional bins in u − u_sun. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. | [argument_of_latitude.md](documentation/argument_of_latitude.md) |
 
 ## Thesis figures
 
@@ -75,7 +79,7 @@ Without arguments, `flux_difference.py` uses 2026-01-15 11:00–12:00 UTC and th
 
 | Document | Content |
 |---|---|
-| [groops_erp_model_prcoess.md](groops_changes/groops_erp_model_prcoess.md) | Overview: why and how ERA5 was integrated into the ERP model, design decisions and settings |
+| [groops_erp_model_process.md](groops_changes/groops_erp_model_process.md) | Overview: why and how ERA5 was integrated into the ERP model, design decisions and settings |
 | [miscAccelerationsRadiationPressure.md](groops_changes/miscAccelerationsRadiationPressure.md) | Change log and line-by-line explanation of the ERP model with the new shortwave flux input |
 | [doc_griddedDataTimeSeries2Era5Flux.md](groops_changes/doc_griddedDataTimeSeries2Era5Flux.md) | Usage of the new program `GriddedDataTimeSeries2Era5Flux` |
 | [griddedDataTimeSeries2Era5Flux.md](groops_changes/griddedDataTimeSeries2Era5Flux.md) | Line-by-line explanation of `GriddedDataTimeSeries2Era5Flux` |
@@ -98,7 +102,7 @@ Summary of the changes:
 └── <YYYY-MM-DD>/         simulations and synchronized accelerometer per day
 ```
 
-Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`).
+Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`; `argument_of_latitude/` inside `all/` or `<YYYY-MM>/`).
 
 ## Processing a new month
 
@@ -110,7 +114,7 @@ python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_202603
 python compare_erp.py --month 2026-03
 ```
 
-After all months: `python compare_erp.py --all` and `python beta_improvement.py`.
+After all months: `python compare_erp.py --all`, `python beta_improvement.py` and `python argument_of_latitude.py`.
 
 ## Requirements
 
