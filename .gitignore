@@ -2,3 +2,4 @@
 *.nc
 *.json
 *.log
+__pycache__

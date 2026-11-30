@@ -84,8 +84,13 @@ The mean, not the RMS, keeps the sign, so day and night side can be distinguishe
    - u = atan2(r · e_⊥, r · e_Ω): argument of latitude, 0° at the ascending node, 90° at the northernmost point
    - u_sun = atan2(s · e_⊥, s · e_Ω), with s the Sun direction from `beta_angle.sun_direction`: argument of latitude of the Sun projected onto the orbit plane, i.e. the subsolar point of the orbit. The day side is centred on u_sun, the night side on u_sun + 180°.
 4. **Interpolation.** u and u_sun are unwrapped, interpolated linearly to the accelerometer epochs and wrapped back to [0°, 360°).
-5. **Binning.** The epochs of the day [00:00, 24:00) are grouped into bins of `BIN` = 5° (72 bins) in u, or in u − u_sun with `--sun-relative`. Per bin: RMS (`acc`) or mean (`erp`).
-6. **Map.** Days × bins over the full calendar; missing and excluded days remain empty columns.
+5. **Eclipse boundaries** (`--sun-relative` only). Per day, beta = arcsin(n · s) and the mean orbit radius r give the shadow entry and exit of a cylindrical Earth shadow of radius `R_EARTH`:
+   ```
+   cos(du_e) = −sqrt(1 − (R/r)²) / cos(beta),   boundaries at du_e and 360° − du_e
+   ```
+   There is no eclipse for |beta| > arcsin(R/r), about 68° at GRACE-FO altitude.
+6. **Binning.** The epochs of the day [00:00, 24:00) are grouped into bins of `BIN` = 5° (72 bins) in u, or in u − u_sun with `--sun-relative`. Per bin: RMS (`acc`) or mean (`erp`).
+7. **Map.** Days × bins over the full calendar; missing and excluded days remain empty columns.
 
 ## Excluding days
 
@@ -104,8 +109,14 @@ Plots/<all|YYYY-MM>/argument_of_latitude/
 
 | File | Content |
 |---|---|
-| `.png` (200 dpi), `.pdf` | map day × u, one panel per pair, diverging colour scale symmetric around 0. With u: u_sun (black) and u_sun + 180° (grey) overlaid. With `--sun-relative`: horizontal lines at 0° (subsolar) and 180° (antisolar) |
-| `.npz` | `days`, `u_sun` (daily circular mean, deg), `bin` (deg) and one array [days × bins] per pair, named `<a>_minus_<b>` |
+| `.png` (200 dpi), `.pdf` | map day × u, one panel per pair, labelled (a), (b), (c); diverging colour scale symmetric around 0; legend below the panels. With u: u_sun (black) and u_sun + 180° (grey) overlaid. With `--sun-relative`: antisolar line at 180° (subsolar is the lower and upper edge) and the eclipse entry and exit per day |
+| `.npz` | `days`, `u_sun` (daily circular mean, deg), `beta` (deg), `radius` (mean orbit radius, m), `bin` (deg) and one array [days × bins] per pair, named `<a>_minus_<b>` |
+
+The panels have no titles, so the caption must name them. The console prints the assignment, e.g.
+
+```
+panels: (a) ACC − CERES-1h, (b) ACC − ERA5-1h
+```
 
 ## Configuration constants
 
@@ -113,6 +124,7 @@ Plots/<all|YYYY-MM>/argument_of_latitude/
 |---|---|---|
 | `BIN` | 5.0 | bin width [deg] |
 | `EXCLUDED_CSV` | `OUT_DIR/all/period/acc_excluded_days.csv` | excluded days from `compare_erp.py` |
+| `R_EARTH` | 6378137.0 | radius of the shadow cylinder [m] |
 | `CLIP` | `{"acc": 60.0, "erp": 4.0}` | colour range ± [% / nm/s²]; adjust to the data |
 | `MODELS` | see Comparisons | pairs per comparison, one panel each |
 | `SHORT` | | short labels in the panel titles |
@@ -123,6 +135,7 @@ Plots/<all|YYYY-MM>/argument_of_latitude/
 - **Night side.** On the night side the ERP inputs differ only in the longwave flux; the residuals of all models are nearly equal there and the change scatters around 0.
 - **Bin coverage.** One bin covers about 15 passes of about 80 s per day, i.e. roughly 20 min or 120 epochs at 10 s sampling. Single cells scatter; patterns over weeks are meaningful, single cells are not.
 - **Overlay.** The plotted u_sun is the daily circular mean; it drifts by about 1° per day (Sun motion and nodal precession). The binning itself uses u_sun per epoch.
+- **Eclipse model.** Cylindrical shadow without penumbra, equatorial radius, daily mean beta and radius. The boundaries are accurate to a few degrees, enough to identify the shadow transitions in the map; they are not the shadow function used in GROOPS.
 - **Sun ephemeris.** Low-precision formula, accuracy about 0.01°; the frame difference mean-of-date vs. CRF (about 0.4° in 2026) is far below the bin width.
 - **Day boundary.** The midnight epoch belongs to the next day here; `compare_erp.py` counts it in both days. Negligible for the statistics.
 - **Orbit gaps.** Gaps in the orbit file are bridged by the linear interpolation of u. If a day shows a striped pattern, check its orbit file (`check_sampling.py`).
