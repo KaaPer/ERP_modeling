@@ -17,6 +17,7 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── beta_angle.py                  beta angle of GRACE-FO over a period
 ├── beta_improvement.py            improvement of hourly inputs vs. beta angle
 ├── argument_of_latitude.py        residual change and ERP differences vs. argument of latitude
+├── scale_factor.py                scale factor of the hourly ERP change from the accelerometer residuals
 ├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
 ├── documentation/                 detailed usage of every script
@@ -44,7 +45,7 @@ GriddedDataTimeSeries-      |                      |
                             |
              beta_angle.py + beta_improvement.py
                             |
-                  argument_of_latitude.py
+          argument_of_latitude.py + scale_factor.py
 ```
 
 Per day, six simulations are run: ERP only and full non-gravitational model (drag, SRP, ERP, TRP), each with three ERP inputs: CERES climatology (GROOPS default), CERES SYN1deg hourly and ERA5 hourly.
@@ -63,6 +64,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits. | [beta_angle.md](documentation/beta_angle.md) |
 | `beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [beta_improvement.md](documentation/beta_improvement.md) |
 | `argument_of_latitude.py` | Maps the per-bin change of the high-pass residual RMS (or the ERP-only differences) over day × argument of latitude u, with the subsolar point u_sun overlaid; optional bins in u − u_sun. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. | [argument_of_latitude.md](documentation/argument_of_latitude.md) |
+| `scale_factor.py` | Fits the high-pass residual with the climatology to the model change of each hourly input (r0 = k · Δ) per day: scale factor k, correlation, joint fit of both inputs (blend weights), each with and without eclipse transitions; jackknife errors over revolutions; summary and figure against \|beta\|. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. | [scale_factor.md](documentation/scale_factor.md) |
 
 ## Thesis figures
 
@@ -102,7 +104,7 @@ Summary of the changes:
 └── <YYYY-MM-DD>/         simulations and synchronized accelerometer per day
 ```
 
-Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`; `argument_of_latitude/` inside `all/` or `<YYYY-MM>/`).
+Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`; `argument_of_latitude/` and `scale_factor/` inside `all/` or `<YYYY-MM>/`).
 
 ## Processing a new month
 
@@ -114,7 +116,7 @@ python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_202603
 python compare_erp.py --month 2026-03
 ```
 
-After all months: `python compare_erp.py --all`, `python beta_improvement.py` and `python argument_of_latitude.py`.
+After all months: `python compare_erp.py --all`, `python beta_improvement.py`, `python argument_of_latitude.py` and `python scale_factor.py`.
 
 ## Requirements
 
