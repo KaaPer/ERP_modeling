@@ -173,8 +173,8 @@ def plot(c, axis, path):
     centers = [(lo + hi) / 2 for lo, hi in zip(BETA_BINS[:-1], BETA_BINS[1:])]
     fig, axs = plt.subplots(2, len(MODELS), figsize=(12, 7), sharex=True, sharey="row")
     for j, m in enumerate(MODELS):
-        for row, (key, ylabel) in enumerate([(f"k_{m}", "scale factor $k$"),
-                                             (f"rho_{m}", r"correlation $\rho$")]):
+        for row, (key, ylabel) in enumerate([(f"k_{m}", "scale factor $k_m$"),
+                                             (f"rho_{m}", r"correlation $\mathrm{corr}(v_{\mathrm{clim}}, d_m)$")]):
             ax = axs[row, j]
             ax.scatter(c["abs_beta"], c[key], s=6, color=COLORS[m], alpha=0.5, lw=0)
             med = [np.median(c[key][(c["abs_beta"] >= lo) & (c["abs_beta"] < hi)])
@@ -192,7 +192,7 @@ def plot(c, axis, path):
     handles, labels = axs[0, 0].get_legend_handles_labels()
     handles += [plt.Line2D([], [], color="0.4", ls=":", lw=0.7), plt.Line2D([], [], color="0.4", ls="--", lw=0.7),
                 plt.Line2D([], [], color="0.4", ls="-.", lw=0.7)]
-    labels += [r"$k = 1$ (change confirmed)", r"$k = 0.5$ (no change of the RMS)",
+    labels += [r"$k_m = 1$ (change confirmed)", r"$k_m = 0.5$ (no change of the RMS)",
                rf"eclipse threshold {threshold:.1f}$^\circ$"]
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False)
