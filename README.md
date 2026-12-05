@@ -18,6 +18,7 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── beta_improvement.py            improvement of hourly inputs vs. beta angle
 ├── argument_of_latitude.py        residual change and ERP differences vs. argument of latitude
 ├── scale_factor.py                scale factor of the hourly ERP change from the accelerometer residuals
+├── robustness_excluded_days.py    excluded days recomputed, results with and without them
 ├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
 ├── documentation/                 detailed usage of every script
@@ -65,6 +66,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months. | [beta_improvement.md](documentation/beta_improvement.md) |
 | `argument_of_latitude.py` | Maps the per-bin change of the high-pass residual RMS (or the ERP-only differences) over day × argument of latitude u, with the subsolar point u_sun overlaid; optional bins in u − u_sun. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. | [argument_of_latitude.md](documentation/argument_of_latitude.md) |
 | `scale_factor.py` | Fits the high-pass residual with the climatology to the model change of each hourly input (r0 = k · Δ) per day: scale factor k, correlation, joint fit of both inputs (blend weights), each with and without eclipse transitions; jackknife errors over revolutions; summary and figure against \|beta\|. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. | [scale_factor.md](documentation/scale_factor.md) |
+| `robustness_excluded_days.py` | Robustness check of the automatic exclusion: recomputes the daily `acc` statistics of the excluded days only (and of two retained control days), with the same filter window as `compare_erp.py --all`, by importing `compare_erp.py` unchanged. Writes nothing if the control days deviate from the full run or if the output file exists. Prints the radial results over 327 days (excluded days left out) and 341 days (excluded days included): yearly RMS, its change, mean daily change, best and better days, January. Needs `acc_daily_stats.csv` and `acc_excluded_days.csv` from `compare_erp.py --all`. | [robustness_excluded_days.md](documentation/robustness_excluded_days.md) |
 
 ## Thesis figures
 
@@ -104,7 +106,7 @@ Summary of the changes:
 └── <YYYY-MM-DD>/         simulations and synchronized accelerometer per day
 ```
 
-Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`; `argument_of_latitude/` and `scale_factor/` inside `all/` or `<YYYY-MM>/`).
+Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`, `robustness/`; `argument_of_latitude/` and `scale_factor/` inside `all/` or `<YYYY-MM>/`).
 
 ## Processing a new month
 
@@ -116,13 +118,13 @@ python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_202603
 python compare_erp.py --month 2026-03
 ```
 
-After all months: `python compare_erp.py --all`, `python beta_improvement.py`, `python argument_of_latitude.py` and `python scale_factor.py`.
+After all months: `python compare_erp.py --all`, `python beta_improvement.py`, `python argument_of_latitude.py`, `python scale_factor.py` and `python robustness_excluded_days.py`.
 
 ## Requirements
 
 - GROOPS with the changes described in `groops_changes/`
-- Python 3.9+: `numpy`, `scipy`, `matplotlib`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
+- Python 3.9+: `numpy`, `scipy`, `matplotlib`, `pandas`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
 
 ```bash
-pip install numpy scipy matplotlib xarray netCDF4 cdsapi tqdm
+pip install numpy scipy matplotlib pandas xarray netCDF4 cdsapi tqdm
 ```
