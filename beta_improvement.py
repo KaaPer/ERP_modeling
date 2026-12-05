@@ -1,15 +1,15 @@
 """Improvement of hourly ERP inputs over the CERES climatology as a function of the beta angle.
 
-Reads the daily accelerometer residual statistics written by compare_erp.py
-(Plots/<month>/period/acc_daily_stats.csv) and the beta angle from beta_angle.py, and plots
+Reads the daily accelerometer residual statistics of the full run of compare_erp.py
+(Plots/all/period/acc_daily_stats.csv) and the beta angle from beta_angle.py, and plots
 the daily relative change of the residual RMS (high-pass, z) against |beta|, coloured by month.
 
 Relative change = (RMS(ACC - model) - RMS(ACC - CERES-clim)) / RMS(ACC - CERES-clim)
 negative = model fits the accelerometer better than the climatology.
 
 Usage:
-    python plot_beta_improvement.py
-    python plot_beta_improvement.py --months 2025-12 2026-01 2026-05 2026-07 --axis z
+    python beta_improvement.py
+    python beta_improvement.py --months 2025-12 2026-01 2026-05 2026-07 --axis z
 """
 import argparse
 import csv
@@ -23,6 +23,7 @@ BETA_FILE = PLOT_DIR / "beta_angle_2025-09-01_2026-08-31.csv"
 MONTHS = ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02",
           "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"]
 EXCLUDE_DAYS = []   # exclusions are handled in compare_erp.py
+ALL_DAILY = PLOT_DIR / "all" / "period" / "acc_daily_stats.csv"
 
 REFERENCE = "ACC − CERES-clim"
 MODELS = {"ACC − CERES-1h": "CERES SYN1deg hourly", "ACC − ERA5-1h": "ERA5 hourly"}
@@ -39,14 +40,13 @@ def load_beta(path):
 
 
 def load_month(month, axis):
-    """day -> {difference label: daily RMS} for one month and axis."""
-    path = PLOT_DIR / month / "period" / "acc_daily_stats.csv"
-    if not path.exists():
-        print(f"  {month}: {path} not found, skipped")
-        return {}
+    """day -> {difference label: daily RMS} for one month and axis, from the full run (--all),
+    where every day is filtered together with its neighbours across month boundaries."""
+    if not ALL_DAILY.exists():
+        raise SystemExit(f"{ALL_DAILY} not found, run compare_erp.py --all first")
     out = {}
-    for r in csv.DictReader(open(path)):
-        if r["axis"] == axis and r["day"] not in EXCLUDE_DAYS:
+    for r in csv.DictReader(open(ALL_DAILY)):
+        if r["day"].startswith(month) and r["axis"] == axis and r["day"] not in EXCLUDE_DAYS:
             out.setdefault(r["day"], {})[r["difference"]] = float(r["rms_diff"])
     return out
 

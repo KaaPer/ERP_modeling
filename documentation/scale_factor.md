@@ -19,7 +19,7 @@ python scale_factor.py --month 2026-01
 | Argument | Effect |
 |---|---|
 | `--axis {x,y,z}` | axis in the SRF (default `z`) |
-| `--month YYYY-MM` | one calendar month (default: all day directories) |
+| `--month YYYY-MM` | one calendar month, filtered with the neighbours in the adjacent months (default: all day directories) |
 
 Run `compare_erp.py --all` first: the excluded days are read from `acc_excluded_days.csv`.
 
@@ -35,7 +35,7 @@ Days with missing files or without an orbit are skipped and listed on the consol
 
 ## Method
 
-All series are high-pass filtered (< 6 h) as in `compare_erp.py`, each day together with its adjacent days; only the day itself is evaluated.
+All series are high-pass filtered (< 6 h) as in `compare_erp.py`, each day together with its adjacent days; only the day itself is evaluated. Neighbours are taken from all available days, including excluded days and days of the adjacent month with `--month`, so every day is filtered as in `compare_erp.py --all`. Excluded days are not evaluated.
 
 | Quantity | Definition |
 |---|---|
@@ -120,4 +120,4 @@ The first line of the summary must be close to zero, otherwise the residuals do 
 identity check: max |change - change_pred| = 4.97e-14 %
 ```
 
-The column `change_<m>` should also agree with the daily change in `improvement_vs_beta_z.csv` (same days, same filter).
+The column `change_<m>` should also agree with the daily change in `improvement_vs_beta_z.csv` (same days, same filter windows from the full run).

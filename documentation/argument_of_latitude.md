@@ -1,6 +1,6 @@
 # argument_of_latitude.py
 
-Maps the accelerometer residuals and the ERP-only differences of GRACE-FO 1 over day × argument of latitude u. The map shows where along the orbit the hourly ERP inputs (CERES SYN1deg hourly, ERA5 hourly) change the residual compared to the CERES SYN1deg monthly climatology, and whether the change lies on the day side (around the subsolar point) or on the night side. The radial component z is the default; it is the figure `acc_z_u` in Section 5.3 of the thesis.
+Maps the accelerometer residuals and the ERP-only differences of GRACE-FO 1 over day × argument of latitude u. The map shows where along the orbit the hourly ERP inputs (CERES SYN1deg hourly, ERA5 hourly) change the residual compared to the CERES SYN1deg monthly climatology, and whether the change lies on the day side (around the subsolar point) or on the night side. The radial component z is the default; with `--sun-relative` it is the figure `acc_z_du` in Section 5.3 of the thesis.
 
 ## Requirements
 
@@ -48,7 +48,7 @@ python argument_of_latitude.py --month 2026-01          # one month
 | `--comparison {acc,erp}` | residual change against the accelerometer (default) or ERP-only differences |
 | `--axis {x,y,z}` | axis in the SRF, default `z` |
 | `--sun-relative` | bin in u − u_sun instead of u |
-| `--month YYYY-MM` | evaluate one calendar month; default: all day directories |
+| `--month YYYY-MM` | evaluate one calendar month (the first and last day are filtered with their neighbours in the adjacent months); default: all day directories |
 
 ## Comparisons
 
@@ -78,7 +78,7 @@ The mean, not the RMS, keeps the sign, so day and night side can be distinguishe
 
 ## Processing
 
-1. **Reading and alignment.** For each day, the files are read with `compare_erp.load_and_align`. For `acc`, each day is read together with its directly adjacent days, so the high-pass has no edge effects inside the day.
+1. **Reading and alignment.** For each day, the files are read with `compare_erp.load_and_align`. For `acc`, each day is read together with its directly adjacent days, so the high-pass has no edge effects inside the day. Neighbours are taken from all available days, including excluded days and days of the adjacent month with `--month`, as in `compare_erp.py --all`.
 2. **High-pass** (`acc` only) with `compare_erp.highpass`, identical to the daily evaluation in `compare_erp.py`.
 3. **Geometry.** For every orbit epoch (CRF), the orbit normal n = r × v / |r × v|, the node direction e_Ω = z × n / |z × n| and the in-plane direction e_⊥ = n × e_Ω (90° ahead of the node) are formed. Then
    - u = atan2(r · e_⊥, r · e_Ω): argument of latitude, 0° at the ascending node, 90° at the northernmost point
@@ -94,7 +94,7 @@ The mean, not the RMS, keeps the sign, so day and night side can be distinguishe
 
 ## Excluding days
 
-Applies to `acc` only, as in `compare_erp.py`. The script does not apply its own rule; it reads `acc_excluded_days.csv`, so `compare_erp.py` stays the single source of truth for excluded days. Manual exclusions therefore go into `compare_erp.py` (`exclude_days` or `--exclude`), followed by a new `compare_erp.py --all`.
+Applies to `acc` only, as in `compare_erp.py`. The script does not apply its own rule; it reads `acc_excluded_days.csv`, so `compare_erp.py` stays the single source of truth for excluded days. Excluded days are not evaluated, but they remain filter neighbours of the adjacent days, as in `compare_erp.py`, where the automatic exclusion is applied after the daily statistics. Manual exclusions therefore go into `compare_erp.py` (`exclude_days` or `--exclude`), followed by a new `compare_erp.py --all`.
 
 ## Output
 

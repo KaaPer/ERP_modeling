@@ -111,13 +111,11 @@ def excluded_days():
         return {row["day"] for row in csv.DictReader(f)}
 
 
-def process(days, comparison, axis, sun_relative):
+def process(days, comparison, axis, sun_relative, period=None):
     cfg = ce.COMPARISONS[comparison]
     entries = {n: ce.FILES[n] for n in cfg["series"]}
-    if comparison == "acc":
-        skip = excluded_days()
-        days = [d for d in days if d.name not in skip]
-    ok, missing = ce.available_days(days, entries)
+    skip = excluded_days() if comparison == "acc" else set()
+    ok, missing = ce.available_days(days, entries)   # all days: excluded days remain filter neighbours
     if missing:
         print(f"missing files: {', '.join(d.name for d in missing)}")
     k = ce.AXES.index(axis)
@@ -125,6 +123,8 @@ def process(days, comparison, axis, sun_relative):
     maps = {p: [] for p in pairs}
     out_days, u_sun_day, beta_day, radius_day = [], [], [], []
     for i, d in enumerate(tqdm(ok, unit="day", file=sys.stderr)):
+        if d.name in skip or (period and not period[0] <= d.name <= period[1]):
+            continue
         mjd0 = (np.datetime64(d.name) - np.datetime64("1858-11-17")).astype(int)
         window = [d]
         if cfg.get("highpass_hours"):
@@ -219,7 +219,7 @@ def main():
     if args.month:
         first = np.datetime64(args.month + "-01")
         period = (str(first), str((first.astype("datetime64[M]") + 1).astype("datetime64[D]") - 1))
-    days, geometry, maps = process(ce.find_days(period), args.comparison, args.axis, args.sun_relative)
+    days, geometry, maps = process(ce.find_days(None), args.comparison, args.axis, args.sun_relative, period)
     if not len(days):
         raise SystemExit("no days processed")
 

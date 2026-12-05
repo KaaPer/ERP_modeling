@@ -79,16 +79,18 @@ def eclipse_mask(day, t):
     return keep, beta, radius, np.degrees(np.arcsin(s[2]))
 
 
-def process(days, axis):
+def process(days, axis, period=None):
     cfg = ce.COMPARISONS["acc"]
     entries = {n: ce.FILES[n] for n in ["ACC", REFERENCE] + MODELS}
     skip = aol.excluded_days()
-    ok, missing = ce.available_days([d for d in days if d.name not in skip], entries)
+    ok, missing = ce.available_days(days, entries)   # all days: excluded days remain filter neighbours
     if missing:
         print(f"missing files: {', '.join(d.name for d in missing)}")
     k_axis = ce.AXES.index(axis)
     rows = []
     for i, d in enumerate(tqdm(ok, unit="day", file=sys.stderr)):
+        if d.name in skip or (period and not period[0] <= d.name <= period[1]):
+            continue
         mjd0 = (np.datetime64(d.name) - np.datetime64("1858-11-17")).astype(int)
         window = [x for x in ok[max(0, i - 1):i + 2]
                   if abs((np.datetime64(x.name) - np.datetime64(d.name)).astype(int)) <= 1]
@@ -213,7 +215,7 @@ def main():
     if args.month:
         first = np.datetime64(args.month + "-01")
         period = (str(first), str((first.astype("datetime64[M]") + 1).astype("datetime64[D]") - 1))
-    rows = process(ce.find_days(period), args.axis)
+    rows = process(ce.find_days(None), args.axis, period)
     if not rows:
         raise SystemExit("no days processed")
     c = to_columns(rows)

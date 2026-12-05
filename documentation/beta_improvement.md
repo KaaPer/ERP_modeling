@@ -5,7 +5,7 @@ Plots the daily improvement of the hourly ERP inputs (CERES SYN1deg hourly, ERA5
 ## Requirements
 
 - Python 3.9+, `numpy`, `matplotlib`
-- `compare_erp.py` run for the months (`Plots/<YYYY-MM>/period/acc_daily_stats.csv`)
+- `compare_erp.py --all` (`Plots/all/period/acc_daily_stats.csv`)
 - beta angle file from `beta_angle.py` covering all months
 
 ## Usage
@@ -18,7 +18,7 @@ python beta_improvement.py --months 2026-01 2026-05 2026-07
 
 | Argument | Default | Effect |
 |---|---|---|
-| `--months` | `MONTHS` | months to include (missing ones are skipped with a message) |
+| `--months` | `MONTHS` | months to include (selected from the full run; months without data contribute no days) |
 | `--axis` | `z` | axis of the accelerometer residual |
 
 ## Quantity
@@ -29,9 +29,11 @@ Per day and model:
 Δ = (RMS(ACC − model) − RMS(ACC − CERES-clim)) / RMS(ACC − CERES-clim) · 100 %
 ```
 
-with the high-pass filtered residuals from `compare_erp.py`. **Negative = the model fits the accelerometer better than the climatology.** Days excluded in `compare_erp.py` (automatic rule, manual list) are not in the statistics files and therefore not in the plot.
+with the high-pass filtered residuals from `compare_erp.py --all`. **Negative = the model fits the accelerometer better than the climatology.** Days excluded in `compare_erp.py` (automatic rule, manual list) are not in the statistics files and therefore not in the plot.
 
 The beta angle is linearly interpolated from the beta file to each day.
+
+The daily values are taken from the full run, not from the monthly runs (`Plots/<YYYY-MM>/`). In the full run, every day is filtered together with its adjacent days, also across month boundaries. In a monthly run, the first and last day of the month lack the neighbour in the adjacent month, so the edge effect of the high-pass falls inside these days.
 
 ## Output
 
@@ -70,6 +72,7 @@ Reading the bin table along a row (same |β|, different months) shows the season
 | Constant | Meaning |
 |---|---|
 | `PLOT_DIR` | root of the `compare_erp.py` output |
+| `ALL_DAILY` | daily statistics of the full run, `PLOT_DIR/all/period/acc_daily_stats.csv` |
 | `BETA_FILE` | beta angle CSV, e.g. `beta_angle_2025-09-01_2026-08-31.csv` |
 | `MONTHS` | default months |
 | `EXCLUDE_DAYS` | additional days to drop (normally empty; exclusions belong in `compare_erp.py`, this is only for quick sensitivity tests) |
