@@ -21,6 +21,12 @@ Usage:
   python argument_of_latitude.py --comparison erp
   python argument_of_latitude.py --axis x --sun-relative
   python argument_of_latitude.py --month 2026-01
+  python argument_of_latitude.py --geometry            # only write the daily geometry file
+
+--geometry writes one row per available orbit file to GEOMETRY_CSV (single source of the daily
+beta angle for all scripts): beta = arcsin of the daily mean of n . s over all epochs of the orbit
+file, declination = arcsin of the daily mean of s_z, radius = mean orbit radius, eclipse flag for
+a cylindrical shadow (|sin beta| < R/r).
 """
 import argparse
 import csv
@@ -36,6 +42,7 @@ from beta_angle import ORBIT_DIR, SATELLITE, sun_direction
 
 BIN = 5.0                                                     # bin width [deg]
 EXCLUDED_CSV = ce.OUT_DIR / "all" / "period" / "acc_excluded_days.csv"
+GEOMETRY_CSV = ce.OUT_DIR / "all" / "period" / "daily_geometry.csv"
 CLIP = {"acc": 60.0, "erp": 4.0}                              # colour range +- [% | nm/s^2]
 R_EARTH = 6378137.0                                           # radius of the shadow cylinder [m]
 MODELS = {"acc": [("ACC", "CERES-1h"), ("ACC", "ERA5-1h")],
@@ -66,21 +73,59 @@ def in_plane_angle(vec, node, perp):
     return np.arctan2(np.einsum("ij,ij->i", vec, perp), np.einsum("ij,ij->i", vec, node))
 
 
+def normal_beta_radius(r, v, s):
+    """Orbit normal per epoch, daily beta [deg] (arcsin of the mean of n . s) and mean orbit radius [m]."""
+    n = np.cross(r, v)
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    beta = np.degrees(np.arcsin(np.clip(np.mean(np.einsum("ij,ij->i", n, s)), -1, 1)))
+    return n, beta, np.mean(np.linalg.norm(r, axis=1))
+
+
 def argument_of_latitude(day, t):
     """u and u_sun [deg, 0..360) at the epochs t [MJD], beta [deg] and mean orbit radius [m] of the day."""
     mjd, r, v = read_orbit(day)
-    n = np.cross(r, v)
-    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    s = sun_direction(mjd).T
+    n, beta, radius = normal_beta_radius(r, v, s)
     node = np.cross([0.0, 0.0, 1.0], n)
     node /= np.linalg.norm(node, axis=1, keepdims=True)
     perp = np.cross(n, node)                    # in plane, 90 deg ahead of the node
     u = np.unwrap(in_plane_angle(r, node, perp))
-    s = sun_direction(mjd).T
     u_sun = np.unwrap(in_plane_angle(s, node, perp))
-    beta = np.degrees(np.arcsin(np.clip(np.mean(np.einsum("ij,ij->i", n, s)), -1, 1)))
-    radius = np.mean(np.linalg.norm(r, axis=1))
     return (np.degrees(np.interp(t, mjd, u)) % 360, np.degrees(np.interp(t, mjd, u_sun)) % 360,
             beta, radius)
+
+
+def daily_geometry(day):
+    """beta, |beta|, solar declination [deg], mean orbit radius [m] and eclipse flag of one day."""
+    mjd, r, v = read_orbit(day)
+    s = sun_direction(mjd).T
+    _, beta, radius = normal_beta_radius(r, v, s)
+    return {"day": day, "beta": beta, "abs_beta": abs(beta),
+            "declination": np.degrees(np.arcsin(np.clip(np.mean(s[:, 2]), -1, 1))),
+            "radius": radius, "eclipse": int(abs(np.sin(np.radians(beta))) < R_EARTH / radius),
+            "epochs": len(mjd)}
+
+
+def write_geometry(path=GEOMETRY_CSV):
+    """Daily geometry of all orbit files in ORBIT_DIR -> csv."""
+    files = sorted(ORBIT_DIR.glob(f"{SATELLITE}_reducedDynamicOrbit_*.txt"))
+    rows = []
+    for f in tqdm(files, unit="day", file=sys.stderr):
+        day = f.stem.rsplit("_", 1)[-1]
+        try:
+            rows.append(daily_geometry(day))
+        except (OSError, IndexError, ValueError) as e:
+            print(f"{day}: no orbit ({e}), skipped")
+    if not rows:
+        raise SystemExit(f"no orbit files in {ORBIT_DIR}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fmt = {"beta": "{:.4f}", "abs_beta": "{:.4f}", "declination": "{:.4f}", "radius": "{:.1f}"}
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: fmt[k].format(x) if k in fmt else x for k, x in row.items()})
+    print(f"saved {path} ({len(rows)} days, {rows[0]['day']} .. {rows[-1]['day']})")
 
 
 def eclipse_boundary(beta, radius):
@@ -213,7 +258,11 @@ def main():
     parser.add_argument("--axis", choices=ce.AXES, default="z")
     parser.add_argument("--sun-relative", action="store_true", help="bins in u - u_sun instead of u")
     parser.add_argument("--month", help="YYYY-MM (default: all day directories)")
+    parser.add_argument("--geometry", action="store_true", help="only write the daily geometry file")
     args = parser.parse_args()
+    if args.geometry:
+        write_geometry()
+        return
 
     period = None
     if args.month:
