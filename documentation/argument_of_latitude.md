@@ -112,7 +112,7 @@ One row per orbit file, computed from all epochs of the day (`normal_beta_radius
 | `declination` | arcsin of the daily mean of s_z [deg] |
 | `radius` | mean orbit radius [m] |
 | `eclipse` | 1 if \|sin beta\| < R_EARTH / radius (cylindrical shadow), else 0 |
-| `epochs` | number of orbit epochs (8640 for a complete day at 10 s) |
+| `epochs` | number of orbit epochs (8641 for a complete day at 10 s) |
 
 All orbit files are written, including excluded days and days outside the evaluated period. The reading scripts select their days.
 

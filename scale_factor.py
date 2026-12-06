@@ -22,12 +22,17 @@ Each fit is done twice: on all epochs and without the eclipse transitions (+- MA
 entry and exit, cylindrical shadow as in argument_of_latitude.py), where SRP errors share the
 day/night pattern of delta. Standard errors: jackknife over revolutions (delete one revolution).
 
+beta, declination, mean orbit radius and eclipse flag per day come from the daily geometry file
+(argument_of_latitude.py --geometry). Summary classes: |beta| bins below 60 deg, then eclipsed
+(|beta| >= 60 deg) and eclipse-free days.
+
 Usage:
   python scale_factor.py                 # z, all day directories
   python scale_factor.py --axis x
   python scale_factor.py --month 2026-01
 """
 import argparse
+import csv
 import sys
 
 import matplotlib.pyplot as plt
@@ -36,12 +41,11 @@ from tqdm import tqdm
 
 import argument_of_latitude as aol
 import compare_erp as ce
-from beta_angle import sun_direction
 
 MODELS = ["CERES-1h", "ERA5-1h"]
 REFERENCE = "CERES-clim"
 MASK_DEG = 5.0                       # half width of the masked eclipse transitions [deg of u], ~80 s
-BETA_BINS = [0, 20, 40, 60, 68, 90]  # |beta| classes for the summary; 68 deg ~ eclipse threshold
+BETA_BINS = [0, 20, 40, 60]          # |beta| classes below 60 deg; above: eclipsed / eclipse-free days
 COLORS = {"CERES-1h": "tab:blue", "ERA5-1h": "tab:orange"}
 
 
@@ -66,23 +70,40 @@ def fit(r0, deltas, rev):
     return k, se
 
 
-def eclipse_mask(day, t):
-    """True for epochs outside the eclipse transitions; also returns beta, radius, declination."""
-    u, u_sun, beta, radius = aol.argument_of_latitude(day, t)
+def load_geometry(path=aol.GEOMETRY_CSV):
+    """day -> {beta, declination, radius, eclipse} from the daily geometry file."""
+    if not path.exists():
+        raise SystemExit(f"{path} not found, run argument_of_latitude.py --geometry first")
+    with open(path) as f:
+        return {r["day"]: {"beta": float(r["beta"]), "declination": float(r["declination"]),
+                           "radius": float(r["radius"]), "eclipse": bool(int(r["eclipse"]))}
+                for r in csv.DictReader(f)}
+
+
+def classes(c):
+    """(label, mask) per summary class: |beta| bins below BETA_BINS[-1], then eclipsed and eclipse-free."""
+    ab, ecl = c["abs_beta"], c["eclipse"].astype(bool)
+    out = [(f"{lo}-{hi}", (ab >= lo) & (ab < hi)) for lo, hi in zip(BETA_BINS[:-1], BETA_BINS[1:])]
+    return out + [(f">={BETA_BINS[-1]} ecl.", (ab >= BETA_BINS[-1]) & ecl), ("eclipse-free", ~ecl)]
+
+
+def eclipse_mask(day, t, geo):
+    """True for epochs outside the eclipse transitions (beta and radius from the geometry file)."""
+    u, u_sun, _, _ = aol.argument_of_latitude(day, t)
     du = (u - u_sun) % 360
-    entry, exit_ = aol.eclipse_boundary(beta, radius)
+    entry, exit_ = aol.eclipse_boundary(geo["beta"], geo["radius"])
     keep = np.ones(len(t), bool)
     if np.isfinite(entry):
         for b in (entry, exit_):
             keep &= np.abs((du - b + 180) % 360 - 180) > MASK_DEG
-    s = sun_direction(np.array([np.mean(t)]))[:, 0]
-    return keep, beta, radius, np.degrees(np.arcsin(s[2]))
+    return keep
 
 
 def process(days, axis, period=None):
     cfg = ce.COMPARISONS["acc"]
     entries = {n: ce.FILES[n] for n in ["ACC", REFERENCE] + MODELS}
     skip = aol.excluded_days()
+    geometry = load_geometry()
     ok, missing = ce.available_days(days, entries)   # all days: excluded days remain filter neighbours
     if missing:
         print(f"missing files: {', '.join(d.name for d in missing)}")
@@ -91,6 +112,10 @@ def process(days, axis, period=None):
     for i, d in enumerate(tqdm(ok, unit="day", file=sys.stderr)):
         if d.name in skip or (period and not period[0] <= d.name <= period[1]):
             continue
+        if d.name not in geometry:
+            print(f"{d.name}: not in {aol.GEOMETRY_CSV.name}, skipped")
+            continue
+        geo = geometry[d.name]
         mjd0 = (np.datetime64(d.name) - np.datetime64("1858-11-17")).astype(int)
         window = [x for x in ok[max(0, i - 1):i + 2]
                   if abs((np.datetime64(x.name) - np.datetime64(d.name)).astype(int)) <= 1]
@@ -101,15 +126,15 @@ def process(days, axis, period=None):
         deltas = np.column_stack([hp(data[m] - data[REFERENCE]) for m in MODELS])
         td = t[day]
         try:
-            outside, beta, radius, decl = eclipse_mask(d.name, td)
+            outside = eclipse_mask(d.name, td, geo)
         except (OSError, IndexError, ValueError) as e:
             print(f"{d.name}: no orbit ({e}), skipped")
             continue
         rev = np.floor((td - mjd0) * ce.REVS_PER_DAY).astype(int)
         good = np.isfinite(r0) & np.all(np.isfinite(deltas), axis=1)
 
-        row = {"day": d.name, "beta": beta, "abs_beta": abs(beta), "declination": decl, "radius": radius,
-               "eclipse": bool(abs(np.sin(np.radians(beta))) < aol.R_EARTH / radius),
+        row = {"day": d.name, "beta": geo["beta"], "abs_beta": abs(geo["beta"]), "declination": geo["declination"],
+               "radius": geo["radius"], "eclipse": geo["eclipse"],
                "rms_r0": np.sqrt(np.mean(r0[good] ** 2)),
                "corr_deltas": np.corrcoef(deltas[good, 0], deltas[good, 1])[0, 1]}
         for tag, sel in (("", good), ("_masked", good & outside)):
@@ -150,16 +175,15 @@ def summary(c):
     lines = [f"identity check: max |change - change_pred| = "
              f"{max(np.nanmax(np.abs(c[f'change_{m}'] - c[f'change_pred_{m}'])) for m in MODELS):.2e} %",
              f"days: {len(c['day'])}, eclipse-free: {int(np.sum(~c['eclipse']))}", ""]
-    head = f"{'|beta| [deg]':>13} {'n':>4}"
+    head = f"{'class':>13} {'n':>4}"
     for m in MODELS:
         head += f" | {m:>8}: k (masked)   rho   k<0.5"
     head += " | joint k CERES, ERA5"
     lines.append(head)
-    for lo, hi in zip(BETA_BINS[:-1], BETA_BINS[1:]):
-        sel = (c["abs_beta"] >= lo) & (c["abs_beta"] < hi)
+    for name, sel in classes(c):
         if not sel.any():
             continue
-        line = f"{f'{lo}-{hi}':>13} {sel.sum():>4}"
+        line = f"{name:>13} {sel.sum():>4}"
         for m in MODELS:
             line += (f" | {np.median(c[f'k_{m}'][sel]):>6.2f} ({np.median(c[f'k_{m}_masked'][sel]):>5.2f})"
                      f"  {np.median(c[f'rho_{m}'][sel]):>5.2f}  {np.sum(c[f'k_{m}'][sel] < 0.5):>3}/{sel.sum():<3}")
@@ -172,16 +196,15 @@ def summary(c):
 
 def plot(c, axis, path):
     threshold = np.degrees(np.arcsin(aol.R_EARTH / np.median(c["radius"])))
-    centers = [(lo + hi) / 2 for lo, hi in zip(BETA_BINS[:-1], BETA_BINS[1:])]
+    cls = [sel for _, sel in classes(c) if sel.any()]
+    centers = [np.median(c["abs_beta"][sel]) for sel in cls]   # class medians plotted at the median |beta|
     fig, axs = plt.subplots(2, len(MODELS), figsize=(12, 7), sharex=True, sharey="row")
     for j, m in enumerate(MODELS):
         for row, (key, ylabel) in enumerate([(f"k_{m}", "scale factor $k_m$"),
                                              (f"rho_{m}", r"correlation $\mathrm{corr}(v_{\mathrm{clim}}, d_m)$")]):
             ax = axs[row, j]
             ax.scatter(c["abs_beta"], c[key], s=6, color=COLORS[m], alpha=0.5, lw=0)
-            med = [np.median(c[key][(c["abs_beta"] >= lo) & (c["abs_beta"] < hi)])
-                   if np.any((c["abs_beta"] >= lo) & (c["abs_beta"] < hi)) else np.nan
-                   for lo, hi in zip(BETA_BINS[:-1], BETA_BINS[1:])]
+            med = [np.median(c[key][sel]) for sel in cls]
             ax.plot(centers, med, "ks-", ms=5, lw=1, label="median per class")
             for y, ls in ((0, "-"), (0.5, "--"), (1, ":")) if row == 0 else ((0, "-"),):
                 ax.axhline(y, color="0.4", lw=0.7, ls=ls)

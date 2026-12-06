@@ -1,8 +1,13 @@
 """Improvement of hourly ERP inputs over the CERES climatology as a function of the beta angle.
 
 Reads the daily accelerometer residual statistics of the full run of compare_erp.py
-(Plots/all/period/acc_daily_stats.csv) and the beta angle from beta_angle.py, and plots
-the daily relative change of the residual RMS (high-pass, z) against |beta|, coloured by month.
+(Plots/all/period/acc_daily_stats.csv) and the daily geometry from argument_of_latitude.py --geometry
+(Plots/all/period/daily_geometry.csv: beta, solar declination, eclipse flag), and plots the daily
+relative change of the residual RMS (high-pass, z) against |beta|, coloured by month.
+
+Classes for the binned means and the tables: 10 deg bins of |beta| below 60 deg; above, the days are
+split by the eclipse flag into eclipsed (|beta| >= 60 deg) and eclipse-free days.
+Seasons (boreal): winter declination < -10 deg, equinox |declination| <= 10 deg, summer > 10 deg.
 
 Relative change = (RMS(ACC - model) - RMS(ACC - CERES-clim)) / RMS(ACC - CERES-clim)
 negative = model fits the accelerometer better than the climatology.
@@ -19,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 PLOT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
-BETA_FILE = PLOT_DIR / "beta_angle_2025-09-01_2026-08-31.csv"
+GEOMETRY_CSV = PLOT_DIR / "all" / "period" / "daily_geometry.csv"   # argument_of_latitude.py --geometry
 MONTHS = ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02",
           "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"]
 EXCLUDE_DAYS = []   # exclusions are handled in compare_erp.py
@@ -27,16 +32,28 @@ ALL_DAILY = PLOT_DIR / "all" / "period" / "acc_daily_stats.csv"
 
 REFERENCE = "ACC − CERES-clim"
 MODELS = {"ACC − CERES-1h": "CERES SYN1deg hourly", "ACC − ERA5-1h": "ERA5 hourly"}
-BINS = [0, 10, 20, 30, 40, 50, 60, 70, 90]    # |beta| bins for the summary table and the binned means [deg]
+BINS = [0, 10, 20, 30, 40, 50, 60]   # |beta| bins below 60 deg [deg]; above: eclipsed / eclipse-free days
+SEASON_DECL = 10.0                   # |declination| limit of the equinox season [deg]
 
 
-def load_beta(path):
-    rows = list(csv.DictReader(open(path)))
-    t = np.array([np.datetime64(r["date"]).astype(int) for r in rows])
-    b = np.array([float(r["beta_deg"]) for r in rows])
-    d = np.array([float(r["sun_declination_deg"]) for r in rows])
-    return lambda day: (np.interp(np.datetime64(day).astype(int), t, b),
-                        np.interp(np.datetime64(day).astype(int), t, d))
+def load_geometry(path):
+    """day -> (beta, declination, eclipse) from the daily geometry file."""
+    if not path.exists():
+        raise SystemExit(f"{path} not found, run argument_of_latitude.py --geometry first")
+    return {r["day"]: (float(r["beta"]), float(r["declination"]), bool(int(r["eclipse"])))
+            for r in csv.DictReader(open(path))}
+
+
+def classes(ab, eclipse):
+    """(label, mask) per class: |beta| bins below BINS[-1], then eclipsed and eclipse-free days above."""
+    out = [(f"{lo}-{hi}", (ab >= lo) & (ab < hi)) for lo, hi in zip(BINS[:-1], BINS[1:])]
+    return out + [(f">={BINS[-1]} eclipsed", (ab >= BINS[-1]) & eclipse), ("eclipse-free", ~eclipse)]
+
+
+def seasons(decl):
+    """(label, mask) per boreal season."""
+    return [("winter", decl < -SEASON_DECL), ("equinox", np.abs(decl) <= SEASON_DECL),
+            ("summer", decl > SEASON_DECL)]
 
 
 def load_month(month, axis):
@@ -65,9 +82,11 @@ def regress(y, columns, names):
 
 def hinge_fit(y, ab, extra=(), extra_names=()):
     """Plateau + linear breakdown: y = a + k * max(0, |beta| - b0) (+ extra terms).
-    The knee b0 is found by grid search (20...75 deg, 0.5 deg steps)."""
+    The knee b0 is found by grid search (20...75 deg, 0.5 deg steps, at least 3 days above b0)."""
     best = None
     for b0 in np.arange(20, 75.01, 0.5):
+        if np.sum(ab > b0) < 3:              # breakdown column (nearly) zero -> singular
+            continue
         cols = [np.maximum(0, ab - b0)] + list(extra)
         coef, r2, srms = regress(y, cols, ["slope"] + list(extra_names))
         if best is None or r2 > best[1]:
@@ -83,15 +102,18 @@ def main():
     parser.add_argument("--axis", default="z", choices=["x", "y", "z"])
     args = parser.parse_args()
 
-    beta_at = load_beta(BETA_FILE)
+    geometry = load_geometry(GEOMETRY_CSV)
     rows = []
     for month in args.months:
         for day, vals in sorted(load_month(month, args.axis).items()):
             if REFERENCE not in vals:
                 continue
-            beta, decl = beta_at(day)
+            if day not in geometry:
+                print(f"{day}: not in {GEOMETRY_CSV.name}, skipped")
+                continue
+            beta, decl, eclipse = geometry[day]
             row = {"month": month, "day": day, "beta": beta, "abs_beta": abs(beta), "declination": decl,
-                   "rms_clim": vals[REFERENCE]}
+                   "eclipse": int(eclipse), "rms_clim": vals[REFERENCE]}
             for label in MODELS:
                 row[label] = (vals[label] - vals[REFERENCE]) / vals[REFERENCE] * 100 if label in vals else np.nan
             rows.append(row)
@@ -109,6 +131,8 @@ def main():
     cmap = plt.get_cmap("twilight")        # cyclic: neighbouring months get similar colors, Dec and Jan connect
     colors = {m: cmap((int(m[5:7]) - 1) / 12) for m in months}
     ab = np.array([r["abs_beta"] for r in rows])
+    ecl = np.array([bool(r["eclipse"]) for r in rows])
+    dec = np.array([r["declination"] for r in rows])
 
     # ---- summary
     print(f"axis {args.axis}, {len(rows)} days, months {', '.join(months)}")
@@ -117,7 +141,6 @@ def main():
         y = np.array([r[label] for r in rows])
         ok = np.isfinite(y)
         r_corr = np.corrcoef(ab[ok], y[ok])[0, 1]
-        dec = np.array([r["declination"] for r in rows])
         print(f"{name}: {ok.sum()} days, mean {y[ok].mean():+.1f} %, better than climatology on "
               f"{(y[ok] < 0).sum()}/{ok.sum()} days, r(|beta|) = {r_corr:.2f}")
         coef, r2, srms = regress(y[ok], [ab[ok]], ["|beta|"])
@@ -134,15 +157,22 @@ def main():
                 c, e = coef["declination"]
                 print(f"    declination  {c:+8.3f} ± {e:.3f} %/deg  (t = {c / e:+.1f}), "
                       f"summer (+23 deg) vs. winter (-23 deg): {46 * c:+.1f} percentage points")
-            print(f"    zero crossing at |beta| = {zero:.0f} deg")
-        print(f"  {'|beta| bin':<12}" + "".join(f"{m:>12}" for m in months) + f"{'all':>12}")
-        for lo, hi in zip(BINS[:-1], BINS[1:]):
-            line = f"  {f'{lo}-{hi}':<12}"
-            sel_all = ok & (ab >= lo) & (ab < hi)
+            print(f"    zero crossing at |beta| = {zero:.1f} deg")
+        print(f"  {'class':<16}" + "".join(f"{m:>12}" for m in months) + f"{'all':>12}")
+        for name_c, mask in classes(ab, ecl):
+            line = f"  {name_c:<16}"
+            sel_all = ok & mask
             for m in months:
                 sel = sel_all & np.array([r["month"] == m for r in rows])
                 line += f"{y[sel].mean():+8.1f} ({sel.sum():2d})" if sel.any() else f"{'':>12}"
             line += f"{y[sel_all].mean():+8.1f} ({sel_all.sum():2d})" if sel_all.any() else ""
+            print(line)
+        print(f"  {'class':<16}" + "".join(f"{s:>14}" for s, _ in seasons(dec)) + f"{'all':>14}")
+        for name_c, mask in classes(ab, ecl) + [("all", np.ones(len(ab), bool))]:
+            line = f"  {name_c:<16}"
+            for _, smask in seasons(dec) + [("all", np.ones(len(ab), bool))]:
+                sel = ok & mask & smask
+                line += f"{y[sel].mean():+8.1f} ({sel.sum():3d})" if sel.any() else f"{'--':>14}"
             print(line)
         print()
 
@@ -156,14 +186,14 @@ def main():
         ok = np.isfinite(y)
         # binned means with standard error
         centers, means, sems = [], [], []
-        for lo, hi in zip(BINS[:-1], BINS[1:]):
-            sel = ok & (ab >= lo) & (ab < hi)
+        for _, mask in classes(ab, ecl):
+            sel = ok & mask
             if sel.sum() >= 3:
                 centers.append(ab[sel].mean())
                 means.append(y[sel].mean())
                 sems.append(y[sel].std(ddof=1) / np.sqrt(sel.sum()))
         ax.errorbar(centers, means, yerr=sems, fmt="s", color="k", ms=6, capsize=3, lw=1.2, zorder=5,
-                    label="mean per |β| bin ± standard error")
+                    label="mean per class ± standard error")
         # plateau + breakdown fit in |beta|
         b0, coef, r2, _, zero = hinge_fit(y[ok], ab[ok])
         xs = np.linspace(0, ab.max(), 200)

@@ -7,6 +7,7 @@ Estimates per day how much of the change caused by the hourly ERP inputs is conf
 - Python 3.9+
 - `numpy`, `matplotlib`, `tqdm`
 - `compare_erp.py`, `beta_angle.py` and `argument_of_latitude.py` in the same directory
+- daily geometry file from `argument_of_latitude.py --geometry`
 
 ## Usage
 
@@ -21,17 +22,18 @@ python scale_factor.py --month 2026-01
 | `--axis {x,y,z}` | axis in the SRF (default `z`) |
 | `--month YYYY-MM` | one calendar month, filtered with the neighbours in the adjacent months (default: all day directories) |
 
-Run `compare_erp.py --all` first: the excluded days are read from `acc_excluded_days.csv`.
+Run `compare_erp.py --all` first (the excluded days are read from `acc_excluded_days.csv`) and `argument_of_latitude.py --geometry` (β, declination, radius and eclipse flag are read from `daily_geometry.csv`).
 
 ## Input
 
 | Input | Location |
 |---|---|
 | accelerometer and full simulations (CERES-clim, CERES-1h, ERA5-1h) | `DATA_DIR/<YYYY-MM-DD>/`, the files of the `acc` comparison in `compare_erp.py` |
-| reduced-dynamic orbit, complete day | `ORBIT_DIR/GRACEFO-1_reducedDynamicOrbit_<YYYY-MM-DD>.txt` |
+| reduced-dynamic orbit, complete day | `ORBIT_DIR/GRACEFO-1_reducedDynamicOrbit_<YYYY-MM-DD>.txt` (u and u_sun for the eclipse mask) |
+| daily geometry | `OUT_DIR/all/period/daily_geometry.csv` |
 | excluded days | `OUT_DIR/all/period/acc_excluded_days.csv` |
 
-Days with missing files or without an orbit are skipped and listed on the console.
+Days with missing files, without an orbit or without a row in `daily_geometry.csv` are skipped and listed on the console.
 
 ## Method
 
@@ -58,7 +60,9 @@ The script recomputes the change from k and compares it with the directly comput
 
 **Standard errors**: jackknife over revolutions (delete one revolution, about 15 per day). Epochs within a revolution are correlated, so the naive regression error would be too small.
 
-**Eclipse transitions**: SRP errors at shadow entry and exit share the day/night pattern of Δ and could bias k. Every fit is therefore repeated without the epochs within ±`MASK_DEG` of the shadow boundaries (cylindrical shadow from the daily beta angle and mean orbit radius, as in `argument_of_latitude.py`).
+**Eclipse transitions**: SRP errors at shadow entry and exit share the day/night pattern of Δ and could bias k. Every fit is therefore repeated without the epochs within ±`MASK_DEG` of the shadow boundaries (cylindrical shadow from β and the mean orbit radius in `daily_geometry.csv`, boundaries as in `argument_of_latitude.py`).
+
+**Geometry**: β, |β|, solar declination, mean orbit radius and the eclipse flag of each day are taken from `daily_geometry.csv` (β = arcsin of the daily mean of n · s over all orbit epochs), the single source of the daily β for all scripts.
 
 ## Interpretation
 
@@ -82,15 +86,15 @@ Below `OUT_DIR/<all|YYYY-MM>/scale_factor/`:
 | File | Content |
 |---|---|
 | `scale_factor_<axis>.csv` | all daily values (columns below) |
-| `scale_factor_<axis>_summary.txt` | identity check and medians per \|beta\| class, also printed |
-| `scale_factor_<axis>.png`, `.pdf` | (a, b) k and (c, d) ρ against \|beta\| for CERES-1h and ERA5, daily values and medians per class; lines at k = 1, k = 0.5, k = 0 and the eclipse threshold arcsin(R/r) |
+| `scale_factor_<axis>_summary.txt` | identity check, number of days and eclipse-free days, medians per class, also printed |
+| `scale_factor_<axis>.png`, `.pdf` | (a, b) k and (c, d) ρ against \|β\| for CERES-1h and ERA5, daily values and medians per class (plotted at the median \|β\| of the class); lines at k = 1, k = 0.5, k = 0 and the eclipse threshold arcsin(R/r) at the median orbit radius |
 
 CSV columns (accelerations in nm/s², changes in %):
 
 | Column | Content |
 |---|---|
-| `day`, `beta`, `abs_beta`, `declination`, `radius` | geometry of the day (deg, m) |
-| `eclipse` | 1 if the orbit has eclipses on that day |
+| `day`, `beta`, `abs_beta`, `declination`, `radius` | geometry of the day from `daily_geometry.csv` (deg, m) |
+| `eclipse` | 1 if the orbit has eclipses on that day (cylindrical shadow, \|sin β\| < R/r) |
 | `rms_r0` | RMS of the residual with the climatology |
 | `corr_deltas` | correlation of the two changes |
 | `k_<m>`, `k_se_<m>`, `rho_<m>` | single fit |
@@ -99,7 +103,7 @@ CSV columns (accelerations in nm/s², changes in %):
 | `rms_delta_<m>` | RMS of the change |
 | `change_<m>`, `change_pred_<m>` | relative change of the residual RMS, computed directly and from k |
 
-Summary classes: |beta| 0–20, 20–40, 40–60, 60–68 (eclipses), 68–90 (mostly eclipse-free).
+Summary classes: |β| 0–20, 20–40, 40–60, then the days with |β| ≥ 60° split by the eclipse flag into eclipsed (`>=60 ecl.`) and eclipse-free days. The eclipse threshold arcsin(R/r) is 68.8–69.1° over Sep 2025 – Aug 2026, so a fixed |β| edge does not separate eclipsed and eclipse-free days.
 
 ## Configuration
 
@@ -108,9 +112,9 @@ Summary classes: |beta| 0–20, 20–40, 40–60, 60–68 (eclipses), 68–90 (m
 | `MODELS` | CERES-1h, ERA5-1h | hourly inputs |
 | `REFERENCE` | CERES-clim | baseline |
 | `MASK_DEG` | 5.0 | half width of the masked eclipse transitions [deg of u], about 80 s |
-| `BETA_BINS` | 0, 20, 40, 60, 68, 90 | \|beta\| classes for summary and figure |
+| `BETA_BINS` | 0, 20, 40, 60 | \|β\| classes below 60° for summary and figure; above, eclipsed and eclipse-free days |
 
-Paths, high-pass and file names come from `compare_erp.py`; orbit directory and Sun ephemeris from `beta_angle.py`; shadow geometry and `R_EARTH` from `argument_of_latitude.py`.
+Paths, high-pass and file names come from `compare_erp.py`; orbit reading, u and u_sun, shadow geometry, `R_EARTH` and the path of `daily_geometry.csv` (`GEOMETRY_CSV`) from `argument_of_latitude.py`, which takes the orbit directory and Sun ephemeris from `beta_angle.py`.
 
 ## Check after running
 
@@ -118,6 +122,7 @@ The first line of the summary must be close to zero, otherwise the residuals do 
 
 ```
 identity check: max |change - change_pred| = 4.97e-14 %
+days: 327, eclipse-free: 25
 ```
 
-The column `change_<m>` should also agree with the daily change in `improvement_vs_beta_z.csv` (same days, same filter windows from the full run).
+The number of eclipse-free days must agree with `beta_improvement.py` (25 for Sep 2025 – Aug 2026). The column `change_<m>` should also agree with the daily change in `improvement_vs_beta_z.csv` (same days, same filter windows from the full run).
