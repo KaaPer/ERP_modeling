@@ -19,6 +19,7 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── geometry_statistics.py         beta-angle numbers for the thesis text from the daily geometry
 ├── argument_of_latitude.py        residual change and ERP differences vs. argument of latitude
 ├── scale_factor.py                scale factor of the hourly ERP change from the accelerometer residuals
+├── terminator_asymmetry.py        symmetry of the two terminator crossings (time-tag check)
 ├── robustness_excluded_days.py    excluded days recomputed, results with and without them
 ├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
@@ -71,6 +72,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `geometry_statistics.py` | Beta-angle numbers for the thesis text that the other scripts do not produce: \|β\| range, eclipse threshold and eclipse-free days, correlation of \|β\| with the declination and with the daily RMS of the ERP-only differences, monthly mean \|β\| and declination, geometry of the example days. Needs `daily_geometry.csv` from `argument_of_latitude.py --geometry` and `erp_daily_stats.csv`, `acc_daily_stats.csv` from `compare_erp.py --all`. | [geometry_statistics.md](documentation/geometry_statistics.md) |
 | `argument_of_latitude.py` | Maps the per-bin change of the high-pass residual RMS (or the ERP-only differences) over day × argument of latitude u, with the subsolar point u_sun overlaid; optional bins in u − u_sun. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. With `--geometry`, it only writes `daily_geometry.csv` (β as daily mean over all orbit epochs, declination, mean orbit radius, eclipse flag), the single source of the daily β for all scripts. | [argument_of_latitude.md](documentation/argument_of_latitude.md) |
 | `scale_factor.py` | Fits the high-pass residual with the climatology to the model change of each hourly input (r0 = k · Δ) per day: scale factor k, correlation, joint fit of both inputs (blend weights), each with and without eclipse transitions; jackknife errors over revolutions; summary per class (\|β\| below 60°, then eclipsed and eclipse-free days) and figure against \|β\|. Needs the full daily orbit files, `acc_excluded_days.csv` from `compare_erp.py --all` and `daily_geometry.csv` from `argument_of_latitude.py --geometry`. | [scale_factor.md](documentation/scale_factor.md) |
+| `terminator_asymmetry.py` | Compares the residual change and the ERP-only differences at mirror-image positions of the day → night (u − u_sun = 90°) and night → day (270°) crossings, per \|β\| class (below and above 60°); an asymmetry indicates a time-tag offset of an input. Needs `acc_z_du.npz` and `erp_z_du.npz` from `argument_of_latitude.py --sun-relative` (with `--comparison erp` for the latter). | [terminator_asymmetry.md](documentation/terminator_asymmetry.md) |
 | `robustness_excluded_days.py` | Robustness check of the automatic exclusion: recomputes the daily `acc` statistics of the excluded days only (and of two retained control days), with the same filter window as `compare_erp.py --all`, by importing `compare_erp.py` unchanged. Writes nothing if the control days deviate from the full run or if the output file exists. Prints the radial results over 327 days (excluded days left out) and 341 days (excluded days included): yearly RMS, its change, mean daily change, best and better days, January. Needs `acc_daily_stats.csv` and `acc_excluded_days.csv` from `compare_erp.py --all`. | [robustness_excluded_days.md](documentation/robustness_excluded_days.md) |
 
 ## Thesis figures
@@ -123,7 +125,7 @@ python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_202603
 python compare_erp.py --month 2026-03
 ```
 
-After all months: `python compare_erp.py --all`, `python argument_of_latitude.py --geometry`, `python beta_improvement.py`, `python geometry_statistics.py`, `python argument_of_latitude.py`, `python scale_factor.py` and `python robustness_excluded_days.py`.
+After all months: `python compare_erp.py --all`, `python argument_of_latitude.py --geometry`, `python beta_improvement.py`, `python geometry_statistics.py`, `python argument_of_latitude.py`, `python scale_factor.py`, `python robustness_excluded_days.py`, `python argument_of_latitude.py --sun-relative`, `python argument_of_latitude.py --comparison erp --sun-relative` and `python terminator_asymmetry.py`.
 
 ## Requirements
 
