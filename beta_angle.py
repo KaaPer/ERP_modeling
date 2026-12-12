@@ -2,8 +2,9 @@
 
 beta = angle between the Sun direction and the orbit plane = arcsin(n · s)
   n: orbit normal (position x velocity), from the first epoch of each daily orbit file (CRF)
-  s: Sun direction, low-precision solar ephemeris (accuracy ~0.01 deg; the frame difference
-     of mean-of-date vs. ICRF, ~0.4 deg in 2026, is irrelevant for choosing months)
+  s: Sun direction in the CRF, low-precision solar ephemeris (Astronomical Almanac, accuracy
+     ~0.01 deg), rotated from mean equator/equinox of date to J2000 (IAU 1976 precession)
+Sun declination: mean equator of date (season).
 
 Uses a local orbit file if present, otherwise streams the first lines of the file from the ITSG server.
 
@@ -73,6 +74,24 @@ def sun_direction(mjd):
     return np.array([np.cos(lam), np.cos(eps) * np.sin(lam), np.sin(eps) * np.sin(lam)])
 
 
+def precession_date_to_j2000(mjd):
+    """Rotation mean equator/equinox of date -> J2000 (IAU 1976 precession, Lieske 1977)."""
+    T = (mjd - 51544.5) / 36525.0
+    as2r = np.deg2rad(1.0 / 3600.0)
+    zeta  = (2306.2181 * T + 0.30188 * T**2 + 0.017998 * T**3) * as2r
+    z     = (2306.2181 * T + 1.09468 * T**2 + 0.018203 * T**3) * as2r
+    theta = (2004.3109 * T - 0.42665 * T**2 - 0.041833 * T**3) * as2r
+    R3 = lambda a: np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    R2 = lambda a: np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]])
+    return (R3(-z) @ R2(theta) @ R3(-zeta)).T      # P: J2000 -> date, transposed
+
+
+def sun_direction_crf(mjd):
+    """Unit vector to the Sun in the CRF (J2000); mjd scalar or array -> shape (3,) or (3, N)."""
+    P = precession_date_to_j2000(np.mean(mjd))     # precession changes by ~0.14"/day
+    return P @ sun_direction(mjd)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--start", type=date.fromisoformat, default=date(2026, 1, 1))
@@ -90,9 +109,9 @@ def main():
             continue
         n = np.cross(r, v)
         n /= np.linalg.norm(n)
-        s = sun_direction(mjd)
+        s = sun_direction_crf(mjd)
         beta = np.degrees(np.arcsin(np.clip(n @ s, -1, 1)))
-        decl = np.degrees(np.arcsin(s[2]))
+        decl = np.degrees(np.arcsin(sun_direction(mjd)[2]))
         rows.append({"date": day.isoformat(), "mjd": mjd, "beta_deg": beta, "sun_declination_deg": decl})
 
     if not rows:

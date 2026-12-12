@@ -38,7 +38,7 @@ import numpy as np
 from tqdm import tqdm
 
 import compare_erp as ce
-from beta_angle import ORBIT_DIR, SATELLITE, sun_direction
+from beta_angle import ORBIT_DIR, SATELLITE, sun_direction, sun_direction_crf
 
 BIN = 5.0                                                     # bin width [deg]
 EXCLUDED_CSV = ce.OUT_DIR / "all" / "period" / "acc_excluded_days.csv"
@@ -84,7 +84,7 @@ def normal_beta_radius(r, v, s):
 def argument_of_latitude(day, t):
     """u and u_sun [deg, 0..360) at the epochs t [MJD], beta [deg] and mean orbit radius [m] of the day."""
     mjd, r, v = read_orbit(day)
-    s = sun_direction(mjd).T
+    s = sun_direction_crf(mjd).T
     n, beta, radius = normal_beta_radius(r, v, s)
     node = np.cross([0.0, 0.0, 1.0], n)
     node /= np.linalg.norm(node, axis=1, keepdims=True)
@@ -98,10 +98,10 @@ def argument_of_latitude(day, t):
 def daily_geometry(day):
     """beta, |beta|, solar declination [deg], mean orbit radius [m] and eclipse flag of one day."""
     mjd, r, v = read_orbit(day)
-    s = sun_direction(mjd).T
+    s = sun_direction_crf(mjd).T
     _, beta, radius = normal_beta_radius(r, v, s)
     return {"day": day, "beta": beta, "abs_beta": abs(beta),
-            "declination": np.degrees(np.arcsin(np.clip(np.mean(s[:, 2]), -1, 1))),
+            "declination": np.degrees(np.arcsin(np.clip(np.mean(sun_direction(mjd)[2]), -1, 1))),
             "radius": radius, "eclipse": int(abs(np.sin(np.radians(beta))) < R_EARTH / radius),
             "epochs": len(mjd)}
 
