@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <groops>
 	<global>
-		<filename label="groopsDataDir">/home/apamler/groops_data</filename>
-		<filename label="DataDir">/home/Data</filename>
+		<filename label="groopsDataDir">/home/user/groops_data</filename>
+		<filename label="DataDir">/home/user/Data</filename>
 		<filename label="era5DataDir">{DataDir}/ERA5</filename>
 		<filename label="attitudeDir">{DataDir}/Attitude</filename>
 		<filename label="dayDir">{DataDir}/{loopTime:%D}</filename>

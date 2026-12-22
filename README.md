@@ -156,7 +156,7 @@ After all months: `python compare_erp.py --all`, `python argument_of_latitude.py
 
 ## Requirements
 
-- GROOPS with the changes described in `groops/`
+- GROOPS with the changes described in `groops/`: fork [KaaPer/groops](https://github.com/KaaPer/groops) of [groops-devs/groops](https://github.com/groops-devs/groops), tag [`erp-modeling-v1`](https://github.com/KaaPer/groops/releases/tag/erp-modeling-v1) (commit `bb981f0de4224b4278c64cce0f0e37cb3785c5a9`). This is the state used to create the data. The changes are proposed upstream in pull request [#457](https://github.com/groops-devs/groops/pull/457).
 - Python 3.9+: `numpy`, `scipy`, `matplotlib`, `pandas`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
 
 ```bash
