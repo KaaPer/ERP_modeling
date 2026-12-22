@@ -155,7 +155,7 @@ python groops/ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset
 python compare_erp.py --month 2026-03
 ```
 
-After all months, `python run_all.py` runs the complete evaluation and all figures (see [run_all.md](documentation/run_all.md)). The steps are: `python compare_erp.py --month` for every month, `python compare_erp.py --all`, `python argument_of_latitude.py --geometry`, `python beta_improvement.py`, `python geometry_statistics.py`, `python argument_of_latitude.py`, `python scale_factor.py`, `python robustness_excluded_days.py`, `python argument_of_latitude.py --sun-relative`, `python argument_of_latitude.py --comparison erp --sun-relative`, `python terminator_asymmetry.py`, and the figures `beta_angle.py`, `highpass_response.py`, `flux_difference.py`.
+After all months, `python run_all.py` runs the complete evaluation and all figures (see [run_all.md](documentation/run_all.md)). The steps are: `python compare_erp.py --month` for every month, `python compare_erp.py --all`, `python argument_of_latitude.py --geometry`, `python beta_improvement.py`, `python geometry_statistics.py`, `python argument_of_latitude.py`, `python argument_of_latitude.py --comparison erp`, `python scale_factor.py`, `python robustness_excluded_days.py`, `python argument_of_latitude.py --sun-relative`, `python argument_of_latitude.py --comparison erp --sun-relative`, `python terminator_asymmetry.py`, and the figures `beta_angle.py`, `highpass_response.py`, `flux_difference.py`.
 
 ## Figure style
 

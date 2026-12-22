@@ -39,6 +39,7 @@ The months are taken from the day directories in `data_dir`.
 | `beta_improvement` | `beta_improvement.py --months <all months>` |
 | `geometry_statistics` | `geometry_statistics.py` |
 | `aol_acc` | `argument_of_latitude.py` |
+| `aol_erp` | `argument_of_latitude.py --comparison erp` |
 | `scale_factor` | `scale_factor.py` |
 | `robustness` | `robustness_excluded_days.py` |
 | `aol_acc_sun` | `argument_of_latitude.py --sun-relative` |
