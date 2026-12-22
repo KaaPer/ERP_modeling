@@ -38,6 +38,7 @@ import numpy as np
 from tqdm import tqdm
 
 import compare_erp as ce
+import plot_style as ps
 from beta_angle import ORBIT_DIR, SATELLITE, sun_direction, sun_direction_crf
 
 BIN = 5.0                                                     # bin width [deg]
@@ -240,10 +241,7 @@ def plot(days, geometry, maps, comparison, sun_relative, path):
     handles, labels = axs[0, 0].get_legend_handles_labels()
     axs[-1, 0].xaxis.set_major_locator(mdates.MonthLocator())
     axs[-1, 0].xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
-    bottom = 0.45 / fig.get_figheight()                      # space for the legend [figure fraction]
-    fig.tight_layout(rect=(0, bottom, 1, 1))
-    fig.legend(handles, labels, loc="lower center", ncol=len(handles), frameon=False, markerscale=4,
-               bbox_to_anchor=(0.5, 0))
+    ps.legend_below(fig, handles, labels, markerscale=4)
     for ext in ("png", "pdf"):
         fig.savefig(path.with_suffix(f".{ext}"), dpi=200)
     plt.close(fig)

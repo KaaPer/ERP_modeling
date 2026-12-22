@@ -24,6 +24,8 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── robustness_excluded_days.py    excluded days recomputed, results with and without them
 ├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
+├── plot_style.py                  common colours and legend placement of all figures
+├── run_all.py                     complete evaluation and all figures in one run
 ├── documentation/                 detailed usage of every script
 └── groops/                        changes to GROOPS, their documentation, the GROOPS processing script
                                    and ceres_to_groops.py (CERES SYN1deg-1H -> GROOPS flux files)
@@ -99,6 +101,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `scale_factor.py` | Fits the high-pass residual with the climatology to the model change of each hourly input (r0 = k · Δ) per day: scale factor k, correlation, joint fit of both inputs (blend weights), each with and without eclipse transitions; jackknife errors over revolutions; summary per class (\|β\| below 60°, then eclipsed and eclipse-free days) and figure against \|β\|. Needs the full daily orbit files, `acc_excluded_days.csv` from `compare_erp.py --all` and `daily_geometry.csv` from `argument_of_latitude.py --geometry`. | [scale_factor.md](documentation/scale_factor.md) |
 | `terminator_asymmetry.py` | Compares the residual change and the ERP-only differences at mirror-image positions of the day → night (u − u_sun = 90°) and night → day (270°) crossings, per \|β\| class (below and above 60°); an asymmetry indicates a time-tag offset of an input. Needs `acc_z_du.npz` and `erp_z_du.npz` from `argument_of_latitude.py --sun-relative` (with `--comparison erp` for the latter). | [terminator_asymmetry.md](documentation/terminator_asymmetry.md) |
 | `robustness_excluded_days.py` | Robustness check of the automatic exclusion: recomputes the daily `acc` statistics of the excluded days only (and of two retained control days), with the same filter window as `compare_erp.py --all`, by importing `compare_erp.py` unchanged. Writes nothing if the control days deviate from the full run or if the output file exists. Prints the radial results over 327 days (excluded days left out) and 341 days (excluded days included): yearly RMS, its change, mean daily change, best and better days, January. Needs `acc_daily_stats.csv` and `acc_excluded_days.csv` from `compare_erp.py --all`. | [robustness_excluded_days.md](documentation/robustness_excluded_days.md) |
+| `run_all.py` | Runs the complete evaluation and all figures in the order of [Processing a new month](#processing-a-new-month) (one process per script call), stops at the first error and can resume at a step. | [run_all.md](documentation/run_all.md) |
 
 ## Thesis figures
 
@@ -152,7 +155,11 @@ python groops/ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset
 python compare_erp.py --month 2026-03
 ```
 
-After all months: `python compare_erp.py --all`, `python argument_of_latitude.py --geometry`, `python beta_improvement.py`, `python geometry_statistics.py`, `python argument_of_latitude.py`, `python scale_factor.py`, `python robustness_excluded_days.py`, `python argument_of_latitude.py --sun-relative`, `python argument_of_latitude.py --comparison erp --sun-relative` and `python terminator_asymmetry.py`.
+After all months, `python run_all.py` runs the complete evaluation and all figures (see [run_all.md](documentation/run_all.md)). The steps are: `python compare_erp.py --month` for every month, `python compare_erp.py --all`, `python argument_of_latitude.py --geometry`, `python beta_improvement.py`, `python geometry_statistics.py`, `python argument_of_latitude.py`, `python scale_factor.py`, `python robustness_excluded_days.py`, `python argument_of_latitude.py --sun-relative`, `python argument_of_latitude.py --comparison erp --sun-relative`, `python terminator_asymmetry.py`, and the figures `beta_angle.py`, `highpass_response.py`, `flux_difference.py`.
+
+## Figure style
+
+All figures take their colours from `plot_style.py`. Every data set has one fixed colour, and a difference gets the colour of the model it evaluates, so that the same data can be recognized across figures: accelerometer black, CERES climatology blue, CERES hourly green, ERA5 hourly orange, ERA5 − CERES hourly purple, β cyan, solar declination olive. Statistics (class medians, means, fits) are black squares and dashed lines, reference lines and harmonics grey. Legends are placed below the panels so that they do not cover data. A new data set needs an entry in `plot_style.COLORS`; otherwise the plot stops with an error instead of reusing a colour.
 
 ## Requirements
 

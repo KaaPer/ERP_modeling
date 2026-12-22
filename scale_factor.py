@@ -41,12 +41,12 @@ from tqdm import tqdm
 
 import argument_of_latitude as aol
 import compare_erp as ce
+import plot_style as ps
 
 MODELS = ["CERES-1h", "ERA5-1h"]
 REFERENCE = "CERES-clim"
 MASK_DEG = 5.0                       # half width of the masked eclipse transitions [deg of u], ~80 s
 BETA_BINS = [0, 20, 40, 60]          # |beta| classes below 60 deg; above: eclipsed / eclipse-free days
-COLORS = {"CERES-1h": "tab:blue", "ERA5-1h": "tab:orange"}
 
 
 # ---------------------------------------------------------------- estimation
@@ -203,24 +203,24 @@ def plot(c, axis, path):
         for row, (key, ylabel) in enumerate([(f"k_{m}", "scale factor $k_m$"),
                                              (f"rho_{m}", r"correlation $\mathrm{corr}(v_{\mathrm{clim}}, d_m)$")]):
             ax = axs[row, j]
-            ax.scatter(c["abs_beta"], c[key], s=6, color=COLORS[m], alpha=0.5, lw=0)
+            ax.scatter(c["abs_beta"], c[key], s=6, color=ps.color(m), alpha=0.5, lw=0)
             med = [np.median(c[key][sel]) for sel in cls]
-            ax.plot(centers, med, "ks-", ms=5, lw=1, label="median per class")
+            ax.plot(centers, med, "s-", color=ps.STATISTIC, ms=5, lw=1, label="median per class")
             for y, ls in ((0, "-"), (0.5, "--"), (1, ":")) if row == 0 else ((0, "-"),):
-                ax.axhline(y, color="0.4", lw=0.7, ls=ls)
-            ax.axvline(threshold, color="0.4", lw=0.7, ls="-.")
+                ax.axhline(y, color=ps.REFERENCE, lw=0.7, ls=ls)
+            ax.axvline(threshold, color=ps.REFERENCE, lw=0.7, ls="-.")
             ax.set_ylabel(ylabel if j == 0 else "")
             ax.text(0.01, 1.02, f"({chr(ord('a') + 2 * row + j)})", transform=ax.transAxes, va="bottom")
         axs[1, j].set_xlabel(r"$|\beta|$ [deg]")
     axs[0, 0].set_ylim(-1, 2)
     axs[1, 0].set_ylim(-0.5, 1)
     handles, labels = axs[0, 0].get_legend_handles_labels()
-    handles += [plt.Line2D([], [], color="0.4", ls=":", lw=0.7), plt.Line2D([], [], color="0.4", ls="--", lw=0.7),
-                plt.Line2D([], [], color="0.4", ls="-.", lw=0.7)]
+    handles += [plt.Line2D([], [], color=ps.REFERENCE, ls=":", lw=0.7),
+                plt.Line2D([], [], color=ps.REFERENCE, ls="--", lw=0.7),
+                plt.Line2D([], [], color=ps.REFERENCE, ls="-.", lw=0.7)]
     labels += [r"$k_m = 1$ (change confirmed)", r"$k_m = 0.5$ (no change of the RMS)",
                rf"eclipse threshold {threshold:.1f}$^\circ$"]
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False)
+    ps.legend_below(fig, handles, labels, ncol=4)
     for ext in ("png", "pdf"):
         fig.savefig(path.with_suffix(f".{ext}"), dpi=200)
     plt.close(fig)

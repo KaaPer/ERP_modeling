@@ -58,7 +58,7 @@ Low-precision solar ephemeris (Astronomical Almanac), accuracy ~0.01°, in the m
 | File | Content |
 |---|---|
 | `beta_angle_<start>_<end>.csv` | date, MJD, β [deg], solar declination [deg] per sample |
-| `beta_angle_<start>_<end>.png` | β and solar declination over time; months in `EVALUATED` shaded |
+| `beta_angle_<start>_<end>.png` | β and solar declination over time (colours from `plot_style.py`), months in `EVALUATED` shaded grey; legend below the plot |
 
 Console: monthly table with β min/max, mean |β| and mean declination:
 

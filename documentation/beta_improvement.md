@@ -50,8 +50,8 @@ The eclipse threshold arcsin(R/r) is 68.8–69.1° over Sep 2025 – Aug 2026, s
 
 | File | Content |
 |---|---|
-| `improvement_vs_beta_<axis>.png` | Δ against \|β\|, one point per day, coloured by calendar month (cyclic colormap: similar seasons, similar colors), mean per class with standard error (plotted at the mean \|β\| of the class, classes with at least 3 days), plateau-and-breakdown fit; one panel per model |
-| `improvement_timeseries_<axis>.png` | Δ over time per month, with \|β\| on a second axis; title shows the mean solar declination |
+| `improvement_vs_beta_<axis>.png` | Δ against \|β\|, one point per day in the colour of the model (`plot_style.py`), mean per class with standard error (plotted at the mean \|β\| of the class, classes with at least 3 days), plateau-and-breakdown fit; one panel per model, fit parameters (plateau, breakpoint, zero crossing, R²) in the panel title; legend below the panels |
+| `improvement_timeseries_<axis>.png` | Δ over time per month in the model colours, with \|β\| on a second axis; title shows the mean solar declination; legend below the panels |
 | `improvement_vs_beta_<axis>.csv` | all daily values: month, day, β, \|β\|, declination, eclipse flag, RMS of the climatology residual, Δ per model |
 
 Console, per model:

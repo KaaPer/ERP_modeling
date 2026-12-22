@@ -41,6 +41,7 @@ from scipy.signal import butter, sosfiltfilt
 from tqdm import tqdm
 
 import config
+import plot_style as ps
 
 DATA_DIR = config.DATA_DIR             # day directories, from config.json
 OUT_DIR = config.OUTPUT_DIR            # output root, from config.json
@@ -165,14 +166,21 @@ def pair_stats(a, b, diff):
 # ---------------------------------------------------------------- plot helpers
 
 def time_axis(t):
-    """Hours for short arcs, days for long time series."""
-    span = t[-1] - t[0]
-    if span <= 3:
-        return (t - t[0]) * 24, "hours since start", 1.0
-    return t - t[0], "days since start", 1 / 24  # factor converts hours -> axis unit
+    """Hour of the day for arcs up to one day, day of the month for periods within one calendar month,
+    days since the first day for longer periods.
+    Returns (x, label, factor hours -> axis unit, x of the first epoch)."""
+    if t[-1] - t[0] <= 1:
+        return (t - t[0]) * 24, "hour / day", 1.0, 0.0
+    epoch = np.datetime64("1858-11-17")                                    # MJD 0
+    first, last = epoch + int(np.floor(t[0] + 1e-9)), epoch + int(np.floor(t[-1] - 1e-9))
+    if str(first)[:7] == str(last)[:7]:
+        x = t - np.floor(t[0] + 1e-9) + int(str(first)[8:10])            # day 1 starts at 1.0
+        return x, "day / month", 1 / 24, x[0]
+    return t - t[0], f"days since {first}", 1 / 24, 0.0
 
 
-def finish(fig, axs, path, title, xlim=None, hour_lines=False):
+def finish(fig, axs, path, title, bottom, xlim=None, hour_lines=False):
+    """Grid, optional time window, layout above the legend (bottom margin from ps.legend_below), save."""
     for a in np.atleast_1d(axs).flat:
         a.grid(alpha=0.3)
         a.ticklabel_format(axis="y", style="plain", useOffset=False)
@@ -180,54 +188,57 @@ def finish(fig, axs, path, title, xlim=None, hour_lines=False):
             a.set_xlim(*xlim)
             if hour_lines:
                 for h in range(int(np.floor(xlim[0])), int(np.ceil(xlim[1])) + 1):
-                    a.axvline(h, color="0.5", lw=0.4, ls=":")
+                    a.axvline(h, color=ps.REFERENCE, lw=0.4, ls=":")
     fig.suptitle(title, fontsize=10)
-    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    fig.tight_layout(rect=(0, bottom, 1, 0.97))
     fig.savefig(path, dpi=150)
     print(f"  saved {path.name}")
 
 
 def plot_overview(t, data, labels, path, title, detail=None):
-    x, xlabel, h2x = time_axis(t)
+    x, xlabel, h2x, x0 = time_axis(t)
     fig, axs = plt.subplots(3, 1, figsize=(14, 9), sharex=True)
     for k, ax in enumerate(AXES):
         for name, a in data.items():
-            axs[k].plot(x, a[:, k] / UNIT, lw=0.8, label=labels[name])
+            axs[k].plot(x, a[:, k] / UNIT, lw=0.8, color=ps.color(name), label=labels[name])
         axs[k].set_ylabel(f"{ax} [{UNIT_LABEL}]")
-    axs[0].legend(loc="upper right", fontsize=8)
     axs[-1].set_xlabel(xlabel)
-    finish(fig, axs, path, title)
+    bottom = ps.legend_below(fig, *axs[0].get_legend_handles_labels(), fontsize=8, top=0.97)
+    finish(fig, axs, path, title, bottom)
     if detail:
-        finish(fig, axs, path.with_stem(path.stem + "_detail"), title,
-               xlim=(detail[0] * h2x, detail[1] * h2x), hour_lines=h2x == 1.0)
+        finish(fig, axs, path.with_stem(path.stem + "_detail"), title, bottom,
+               xlim=(x0 + detail[0] * h2x, x0 + detail[1] * h2x), hour_lines=h2x == 1.0)
     plt.close(fig)
 
 
-def plot_pair(t, a, b, label_a, label_b, diff, stats, path, title, detail=None):
-    x, xlabel, h2x = time_axis(t)
+def plot_pair(t, a, b, label_a, label_b, diff, stats, path, title, colors, detail=None):
+    """colors: (series a, series b, difference)."""
+    x, xlabel, h2x, x0 = time_axis(t)
     fig, axs = plt.subplots(3, 2, figsize=(14, 9.5), sharex=True)
     for k, ax in enumerate(AXES):
         st = stats[k]
-        axs[k, 0].plot(x, b[:, k] / UNIT, lw=0.8, label=label_b)
-        axs[k, 0].plot(x, a[:, k] / UNIT, lw=0.8, label=label_a)
+        axs[k, 0].plot(x, b[:, k] / UNIT, lw=0.8, color=colors[1], label=label_b)
+        axs[k, 0].plot(x, a[:, k] / UNIT, lw=0.8, color=colors[0], label=label_a)
         axs[k, 0].set_ylabel(f"{ax} [{UNIT_LABEL}]")
         axs[k, 0].text(0.01, 0.03, f"RMS {st['rms_b'] / UNIT:8.4f}  ({label_b})\nRMS {st['rms_a'] / UNIT:8.4f}  ({label_a})",
                        transform=axs[k, 0].transAxes, fontsize=7, family="monospace", va="bottom", bbox=BOX)
-        axs[k, 1].plot(x, diff[:, k] / UNIT, lw=0.8, color="tab:red")
+        axs[k, 1].plot(x, diff[:, k] / UNIT, lw=0.8, color=colors[2], label=f"{label_a} − {label_b}")
         axs[k, 1].set_ylabel(f"Δ{ax} [{UNIT_LABEL}]")
         axs[k, 1].text(0.01, 0.03,
                        f"mean {st['mean_diff'] / UNIT:8.4f}\nRMS  {st['rms_diff'] / UNIT:8.4f}\n"
                        f"max  {st['max_diff'] / UNIT:8.4f}\nrel. {st['rel']:8.1%}",
                        transform=axs[k, 1].transAxes, fontsize=7, family="monospace", va="bottom", bbox=BOX)
-    axs[0, 0].legend(loc="upper right", fontsize=8)
     axs[0, 0].set_title("Accelerations (SRF)")
-    axs[0, 1].set_title(f"Difference: {label_a} − {label_b}")
+    axs[0, 1].set_title("Difference")
     axs[2, 0].set_xlabel(xlabel)
     axs[2, 1].set_xlabel(xlabel)
-    finish(fig, axs, path, title)
+    handles, labels = axs[0, 0].get_legend_handles_labels()
+    h_d, l_d = axs[0, 1].get_legend_handles_labels()
+    bottom = ps.legend_below(fig, handles + h_d, labels + l_d, ncol=2, fontsize=8, top=0.97)
+    finish(fig, axs, path, title, bottom)
     if detail:
-        finish(fig, axs, path.with_stem(path.stem + "_detail"), title,
-               xlim=(detail[0] * h2x, detail[1] * h2x), hour_lines=h2x == 1.0)
+        finish(fig, axs, path.with_stem(path.stem + "_detail"), title, bottom,
+               xlim=(x0 + detail[0] * h2x, x0 + detail[1] * h2x), hour_lines=h2x == 1.0)
     plt.close(fig)
 
 
@@ -276,7 +287,7 @@ def plot_spectra(t, diffs, revs_per_day, path, title):
         for k, ax in enumerate(AXES):
             for label, spec in spectra.items():
                 f, amp = spec[k]
-                axs[k].plot(f / revs_per_day, amp / UNIT, lw=0.7, label=label)
+                axs[k].plot(f / revs_per_day, amp / UNIT, lw=0.7, color=ps.color(label), label=label)
             axs[k].set_yscale("log")
             axs[k].set_ylabel(f"amplitude Δ{ax} [{UNIT_LABEL}]")
             axs[k].grid(alpha=0.3, which="both")
@@ -285,9 +296,9 @@ def plot_spectra(t, diffs, revs_per_day, path, title):
             else:
                 axs[k].set_xlim(0, zoom)
                 for n in range(1, int(zoom) + 1):  # orbit harmonics
-                    axs[k].axvline(n, color="0.4", lw=0.5, ls=":")
+                    axs[k].axvline(n, color=ps.REFERENCE, lw=0.5, ls=":")
                 for m in range(1, int(zoom / hourly) + 1):  # harmonics of the hourly steps
-                    axs[k].axvline(m * hourly, color="tab:orange", lw=0.6, ls="--")
+                    axs[k].axvline(m * hourly, color=ps.REFERENCE, lw=0.6, ls="--")
             sec = axs[k].secondary_xaxis("top", functions=(lambda x: x * revs_per_day, lambda x: x / revs_per_day))
             if k == 0:
                 sec.set_xlabel("cycles per day")
@@ -295,13 +306,12 @@ def plot_spectra(t, diffs, revs_per_day, path, title):
                 sec.set_xticklabels([])
         handles, labels = axs[0].get_legend_handles_labels()
         if zoom is not None:
-            handles += [plt.Line2D([], [], color="0.4", lw=0.5, ls=":"),
-                        plt.Line2D([], [], color="tab:orange", lw=0.6, ls="--")]
+            handles += [plt.Line2D([], [], color=ps.REFERENCE, lw=0.5, ls=":"),
+                        plt.Line2D([], [], color=ps.REFERENCE, lw=0.6, ls="--")]
             labels += ["orbit harmonics (n per rev)", "hourly harmonics (n × 24 per day)"]
-        axs[0].legend(handles, labels, loc="upper right", fontsize=8)
         axs[-1].set_xlabel(xlabel)
         fig.suptitle(title + ("  (zoom)" if zoom else "") + "  |  Hann window", fontsize=10)
-        fig.tight_layout(rect=(0, 0, 1, 0.97))
+        ps.legend_below(fig, handles, labels, fontsize=8, top=0.97)
         out = path.with_stem(path.stem + suffix)
         fig.savefig(out, dpi=150)
         plt.close(fig)
@@ -311,11 +321,10 @@ def plot_spectra(t, diffs, revs_per_day, path, title):
 def plot_rms_summary(all_stats, path, title):
     """Bar chart: RMS of every difference, one panel per axis with its own scale."""
     labels = list(all_stats)
-    colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     fig, axs = plt.subplots(1, 3, figsize=(14, 5))
     for k, ax in enumerate(AXES):
         vals = [all_stats[label][k]["rms_diff"] / UNIT for label in labels]
-        bars = axs[k].bar(range(len(labels)), vals, color=colors[:len(labels)])
+        bars = axs[k].bar(range(len(labels)), vals, color=[ps.color(label) for label in labels])
         axs[k].bar_label(bars, fmt="%.4f", fontsize=8)
         axs[k].set_xticks(range(len(labels)), labels, rotation=15, ha="right", fontsize=8)
         axs[k].set_title(f"{ax}", fontsize=10)
@@ -343,21 +352,21 @@ def plot_daily(rows, comparison, out_dir, title):
             for label in labels:
                 vals = [next((r[key] for r in rows if r["day"] == d and r["difference"] == label and r["axis"] == ax), np.nan)
                         for d in days]
-                axs[k].plot(x, np.array(vals) / UNIT, "o-", ms=4 if len(days) <= 40 else 2, lw=1, label=label)
+                axs[k].plot(x, np.array(vals) / UNIT, "o-", ms=4 if len(days) <= 40 else 2, lw=1,
+                            color=ps.color(label), label=label)
             axs[k].set_ylabel(f"{ylabel} Δ{ax} [{UNIT_LABEL}]")
             axs[k].grid(alpha=0.3)
             axs[k].ticklabel_format(axis="y", style="plain", useOffset=False)
             if key == "mean_diff":
-                axs[k].axhline(0, color="0.3", lw=0.6)
-        axs[0].legend(loc="upper right", fontsize=8)
+                axs[k].axhline(0, color=ps.ZERO, lw=0.6)
         step = max(1, len(days) // 40)            # at most ~40 labels
         axs[-1].set_xticks(x[::step], days[::step], rotation=30, ha="right")
         if len(days) > 40:
             for a in axs:
                 for xm in [i for i, d in enumerate(days) if d.endswith("-01")]:   # month boundaries
-                    a.axvline(xm, color="0.6", lw=0.6, ls="--")
+                    a.axvline(xm, color=ps.REFERENCE, lw=0.6, ls="--")
         fig.suptitle(f"{title}: {ylabel} per day", fontsize=10)
-        fig.tight_layout(rect=(0, 0, 1, 0.97))
+        ps.legend_below(fig, *axs[0].get_legend_handles_labels(), fontsize=8, top=0.97)
         path = out_dir / f"{comparison}_daily_{fname}.png"
         fig.savefig(path, dpi=150)
         plt.close(fig)
@@ -474,7 +483,8 @@ def run_comparison(name, cfg, t, data, out_dir, header, plots=True, detail=DETAI
                          f"|diff| RMS {rms(np.linalg.norm(diff, axis=1)) / UNIT:.4f} {UNIT_LABEL}")
             plot_pair(t, a, b, labels[a_name], labels[b_name], diff, stats,
                       out_dir / f"{name}_{a_name}_minus_{b_name}.png",
-                      f"{header}   |   {norm_line}" + (f"   |   {note}" if note else ""), detail)
+                      f"{header}   |   {norm_line}" + (f"   |   {note}" if note else ""),
+                      (ps.color(a_name), ps.color(b_name), ps.color(label)), detail)
 
     if plots:
         if len(diffs) > 1:

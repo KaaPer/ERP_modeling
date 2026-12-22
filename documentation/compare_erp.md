@@ -156,11 +156,11 @@ Below `OUT_DIR` (`output_dir` in `config.json`), one folder per evaluation: `<YY
 | `<c>_<a>_minus_<b>.png` (+ `_detail`) | both series, their difference and statistics boxes |
 | `<c>_differences.png` (+ `_detail`) | all differences overlaid (e.g. residuals of all models) |
 | `<c>_spectra.png` | amplitude spectra of the differences, log-log, in cycles per revolution |
-| `<c>_spectra_zoom.png` | 0–20 cycles per revolution, orbit harmonics (grey) and harmonics of the hourly steps (orange) marked |
+| `<c>_spectra_zoom.png` | 0–20 cycles per revolution, orbit harmonics (grey, dotted) and harmonics of the hourly steps (grey, dashed) marked |
 | `<c>_rms_summary.png` | RMS of every difference, one panel per axis with its own zoomed scale |
 | `<c>_stats.csv` | statistics of the period, in m/s² |
 
-The detail plots show the window `DETAIL` (hours 3–8 by default; for multi-day periods, of the first days). All plots are in nm/s² without offset or exponent scaling. Spectra use a Hann window; the orbital frequency is estimated from the data (strongest peak between 12 and 18 cycles per day in z, fallback `REVS_PER_DAY`).
+Colours follow `plot_style.py` (each series and each difference has a fixed colour in all figures); the legend is placed below the panels. The detail plots show the window `DETAIL` (hours 3–8 by default; for multi-day periods, of the first days). All plots are in nm/s² without offset or exponent scaling. Spectra use a Hann window; the orbital frequency is estimated from the data (strongest peak between 12 and 18 cycles per day in z, fallback `REVS_PER_DAY`).
 
 ### Daily statistics
 
@@ -198,6 +198,6 @@ For comparisons against a common reference (`acc`), the log also counts on how m
 
 | Script | Purpose |
 |---|---|
-| `plot_beta_improvement.py` | daily improvement of the hourly inputs over the climatology against the beta angle, from `acc_daily_stats.csv` of all months |
+| `beta_improvement.py` | daily improvement of the hourly inputs over the climatology against the beta angle, from `acc_daily_stats.csv` of all months |
 | `beta_angle.py` | beta angle of GRACE-FO from the ITSG orbits |
 | `check_accelerometer.py` | missing and incomplete days in an accelerometer file |

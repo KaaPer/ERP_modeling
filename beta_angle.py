@@ -25,6 +25,7 @@ import numpy as np
 from tqdm import tqdm
 
 import config
+import plot_style as ps
 
 BASE_URL = "https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational"
 SATELLITE = "GRACEFO-1"
@@ -140,19 +141,18 @@ def main():
     beta = np.array([r["beta_deg"] for r in rows])
     decl = np.array([r["sun_declination_deg"] for r in rows])
     fig, ax = plt.subplots(figsize=(14, 5))
-    ax.plot(t, beta, "o-", ms=3, lw=1, label="beta angle")
-    ax.plot(t, decl, "--", lw=1, color="0.5", label="Sun declination (season)")
+    ax.plot(t, beta, "o-", ms=3, lw=1, color=ps.COLORS["beta"], label="beta angle")
+    ax.plot(t, decl, "--", lw=1, color=ps.COLORS["declination"], label="Sun declination (season)")
     for m, label in EVALUATED.items():
         start = np.datetime64(m + "-01")
         end = (start.astype("datetime64[M]") + 1).astype("datetime64[D]")
-        ax.axvspan(start, end, color="tab:orange", alpha=0.15)
+        ax.axvspan(start, end, color=ps.SHADE, zorder=0)
         ax.text(start + (end - start) / 2, ax.get_ylim()[1] * 0.92, label, ha="center", fontsize=9)
-    ax.axhline(0, color="0.3", lw=0.6)
+    ax.axhline(0, color=ps.ZERO, lw=0.6)
     ax.set_ylabel("angle [deg]")
     ax.set_title(f"{SATELLITE} beta angle  |  {args.start} ... {args.end}", fontsize=10)
     ax.grid(alpha=0.3)
-    ax.legend(loc="lower right", fontsize=8)
-    fig.tight_layout()
+    ps.legend_below(fig, *ax.get_legend_handles_labels(), fontsize=9)
     path = OUT_DIR / f"beta_angle_{tag}.png"
     fig.savefig(path, dpi=150)
     print(f"\nsaved {path}")

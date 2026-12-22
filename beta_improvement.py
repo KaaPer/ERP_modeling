@@ -23,6 +23,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import config
+import plot_style as ps
 
 PLOT_DIR = config.OUTPUT_DIR           # from config.json
 GEOMETRY_CSV = PLOT_DIR / "all" / "period" / "daily_geometry.csv"   # argument_of_latitude.py --geometry
@@ -129,15 +130,13 @@ def main():
         writer.writerows(rows)
 
     months = list(dict.fromkeys(r["month"] for r in rows))
-    cmap = plt.get_cmap("twilight")        # cyclic: neighbouring months get similar colors, Dec and Jan connect
-    colors = {m: cmap((int(m[5:7]) - 1) / 12) for m in months}
     ab = np.array([r["abs_beta"] for r in rows])
     ecl = np.array([bool(r["eclipse"]) for r in rows])
     dec = np.array([r["declination"] for r in rows])
 
     # ---- summary
     print(f"axis {args.axis}, {len(rows)} days, months {', '.join(months)}")
-    print(f"relative change of the residual RMS vs. CERES climatology [%] (negative = better)\n")
+    print("relative change of the residual RMS vs. CERES climatology [%] (negative = better)\n")
     for label, name in MODELS.items():
         y = np.array([r[label] for r in rows])
         ok = np.isfinite(y)
@@ -179,11 +178,11 @@ def main():
 
     # ---- figure 1: relative change vs |beta|
     fig, axs = plt.subplots(1, len(MODELS), figsize=(14, 5.5), sharey=True)
+    handles, labels = [], []
     for ax, (label, name) in zip(np.atleast_1d(axs), MODELS.items()):
         y = np.array([r[label] for r in rows])
-        for m in months:
-            sel = np.array([r["month"] == m for r in rows])
-            ax.scatter(ab[sel], y[sel], s=22, color=colors[m], label=m, alpha=0.85)
+        handles.append(ax.scatter(ab, y, s=14, color=ps.color(label), alpha=0.6, lw=0))
+        labels.append(f"daily value, {name}")
         ok = np.isfinite(y)
         # binned means with standard error
         centers, means, sems = [], [], []
@@ -193,22 +192,24 @@ def main():
                 centers.append(ab[sel].mean())
                 means.append(y[sel].mean())
                 sems.append(y[sel].std(ddof=1) / np.sqrt(sel.sum()))
-        ax.errorbar(centers, means, yerr=sems, fmt="s", color="k", ms=6, capsize=3, lw=1.2, zorder=5,
-                    label="mean per class ± standard error")
+        h_mean = ax.errorbar(centers, means, yerr=sems, fmt="s", color=ps.STATISTIC, ms=6, capsize=3, lw=1.2,
+                             zorder=5)
         # plateau + breakdown fit in |beta|
         b0, coef, r2, _, zero = hinge_fit(y[ok], ab[ok])
         xs = np.linspace(0, ab.max(), 200)
-        ax.plot(xs, coef["const"][0] + coef["slope"][0] * np.maximum(0, xs - b0), "k--", lw=1.2, zorder=4,
-                label=f"plateau {coef['const'][0]:.0f} % up to {b0:.0f}°, zero at {zero:.0f}° (R² = {r2:.2f})")
-        ax.axhline(0, color="0.3", lw=0.8)
+        h_fit, = ax.plot(xs, coef["const"][0] + coef["slope"][0] * np.maximum(0, xs - b0), "--",
+                         color=ps.STATISTIC, lw=1.2, zorder=4)
+        ax.axhline(0, color=ps.ZERO, lw=0.8)
         ax.set_xlabel("|β| [deg]")
-        ax.set_title(name, fontsize=10)
+        ax.set_title(f"{name}  |  plateau {coef['const'][0]:.0f} % up to {b0:.0f}°, zero at {zero:.0f}°, "
+                     f"R² = {r2:.2f}", fontsize=10)
         ax.grid(alpha=0.3)
-        ax.legend(fontsize=8)
     np.atleast_1d(axs)[0].set_ylabel(f"Δ RMS(ACC − model) vs. climatology, {args.axis} [%]")
     fig.suptitle("Daily change of the short-period accelerometer residual (high-pass < 6 h) "
                  "relative to the CERES climatology  |  negative = better", fontsize=10)
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    ps.legend_below(fig, handles + [h_mean, h_fit],
+                    labels + ["mean per class ± standard error", "plateau + breakdown fit"],
+                    fontsize=9, top=0.95, markerscale=1.5)
     path = out_dir / f"improvement_vs_beta_{args.axis}.png"
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -220,19 +221,18 @@ def main():
         sel = [r for r in rows if r["month"] == m]
         days = np.array([np.datetime64(r["day"]) for r in sel])
         for label, name in MODELS.items():
-            ax.plot(days, [r[label] for r in sel], "o-", ms=3, lw=1, label=name)
-        ax.axhline(0, color="0.3", lw=0.8)
+            ax.plot(days, [r[label] for r in sel], "o-", ms=3, lw=1, color=ps.color(label), label=name)
+        ax.axhline(0, color=ps.ZERO, lw=0.8)
         ax.set_ylabel("Δ RMS [%]")
         ax.grid(alpha=0.3)
         ax2 = ax.twinx()
-        ax2.plot(days, [r["abs_beta"] for r in sel], color="0.5", ls="--", lw=1, label="|β|")
-        ax2.set_ylabel("|β| [deg]", color="0.4")
+        ax2.plot(days, [r["abs_beta"] for r in sel], color=ps.COLORS["beta"], ls="--", lw=1, label="|β|")
+        ax2.set_ylabel("|β| [deg]", color=ps.COLORS["beta"])
         decl = np.mean([r["declination"] for r in sel])
         ax.set_title(f"{m}  |  Sun declination {decl:+.0f}°", fontsize=10)
-        h1, l1 = ax.get_legend_handles_labels()
-        h2, l2 = ax2.get_legend_handles_labels()
-        ax.legend(h1 + h2, l1 + l2, fontsize=8, loc="upper right")
-    fig.tight_layout()
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ps.legend_below(fig, h1 + h2, l1 + l2, fontsize=9)
     path = out_dir / f"improvement_timeseries_{args.axis}.png"
     fig.savefig(path, dpi=150)
     plt.close(fig)
