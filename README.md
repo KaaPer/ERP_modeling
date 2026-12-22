@@ -7,14 +7,15 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ```
 .
 ├── README.md                      this file
+├── config.example.json            template for config.json (local directories)
+├── config.py                      reads config.json, provides the directories to all scripts
 ├── download_era5.py               ERA5 TOA radiation, one netCDF per month
 ├── download_itsg.py               GRACE-FO orbits and attitude from ITSG
-├── ceres_to_groops.py             CERES SYN1deg-1H -> GROOPS flux files
 ├── check_accelerometer.py         gaps and missing days in accelerometer data
 ├── check_climatology.py           check that a GROOPS climatology repeats the same 12 months
 ├── check_sampling.py              sampling interval and gaps of GROOPS instrument files
 ├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
-├── beta_angle.py                  beta angle of GRACE-FO over a period
+├── beta_angle.py                  beta angle of GRACE-FO over a period; Sun ephemeris module
 ├── beta_improvement.py            improvement of hourly inputs vs. beta angle
 ├── geometry_statistics.py         beta-angle numbers for the thesis text from the daily geometry
 ├── argument_of_latitude.py        residual change and ERP differences vs. argument of latitude
@@ -24,15 +25,38 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 ├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
 ├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
 ├── documentation/                 detailed usage of every script
-└── groops_changes/                changes to GROOPS and their documentation
+└── groops/                        changes to GROOPS, their documentation, the GROOPS processing script
+                                   and ceres_to_groops.py (CERES SYN1deg-1H -> GROOPS flux files)
 ```
+
+## Configuration
+
+All scripts read the local directories from `config.json` in the repository root, via `config.py`. The file is not tracked by Git; create it once from the template:
+
+```bash
+cp config.example.json config.json
+```
+
+```json
+{
+  "data_dir": "~/Data",
+  "output_dir": "~/Plots"
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `data_dir` | input data and GROOPS day directories; the same directory as `DataDir` in `groops/erp_model_loop_all.xml` |
+| `output_dir` | root of all results (figures, tables, csv files) |
+
+`~` is expanded, relative paths are relative to the repository root. Use forward slashes, also on Windows (`C:/Data`). The subdirectories of `data_dir` are fixed (see [Data layout](#data-layout)).
 
 ## Workflow
 
 ```
 ERA5 (CDS)            CERES SYN1deg-1H        ITSG server
     |                       |                      |
-download_era5.py      ceres_to_groops.py     download_itsg.py
+download_era5.py  groops/ceres_to_groops.py   download_itsg.py
     |                       |                      |
 NetCdf2GriddedData-   FileConvert (.txt->.dat)    orbit, attitude
 TimeSeries                  |                      |
@@ -43,6 +67,7 @@ GriddedDataTimeSeries-      |                      |
                             |
         GROOPS loop: SimulateAccelerometer (6 runs per day)
         + InstrumentSynchronize with the accelerometer
+        (groops/erp_model_loop_all.xml)
                             |
                     compare_erp.py  (per month, --all)
                             |
@@ -62,12 +87,12 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 |---|---|---|
 | `download_era5.py` | Downloads ERA5 `tisr`, `tsr`, `ttr` for whole months and merges them into one netCDF per month; parallel and resumable. | [download_era5.md](documentation/download_era5.md) |
 | `download_itsg.py` | Downloads and unpacks GRACE-FO 1 reduced-dynamic orbits and attitude from the ITSG server; skips existing files, reports data gaps. | [download_itsg.md](documentation/download_itsg.md) |
-| `ceres_to_groops.py` | Converts CERES SYN1deg-1H SW/LW fluxes into GROOPS GriddedDataTimeSeries files (1° grid, 30 km, spline degree 0), same format as the ERA5 files. | [ceres_to_groops.md](documentation/ceres_to_groops.md) |
+| `groops/ceres_to_groops.py` | Converts CERES SYN1deg-1H SW/LW fluxes into GROOPS GriddedDataTimeSeries files (1° grid, 30 km, spline degree 0), same format as the ERA5 files. | [ceres_to_groops.md](documentation/ceres_to_groops.md) |
 | `check_accelerometer.py` | Lists missing and incomplete days and gaps in an accelerometer file before the simulations. | [check_accelerometer.md](documentation/check_accelerometer.md) |
-| `check_sampling.py` | Prints number of epochs, median sampling interval and the most frequent intervals (gaps) of GROOPS instrument files in text format (orbit, attitude, accelerometer); binary `.dat` files must be converted with `FileConvert` first. | – |
+| `check_sampling.py` | Prints number of epochs, median sampling interval and the most frequent intervals (gaps) of GROOPS instrument files in text format (orbit, attitude, accelerometer); binary `.dat` files must be converted with `FileConvert` first. | [check_sampling.md](documentation/check_sampling.md) |
 | `compare_erp.py` | Compares the simulations with each other and with the accelerometer (high-pass < 6 h), per day, month and over the entire time; automatic and manual exclusion of outlier days. | [compare_erp.md](documentation/compare_erp.md) |
 | `check_climatology.py` | Checks whether a GROOPS GriddedDataTimeSeries (text format) is a repeating monthly climatology: monthly nodes and one distinct field per calendar month; lists deviating years. Used to verify the CERES SYN1deg climatology in `groopsDataDir`. | [check_climatology.md](documentation/check_climatology.md) |
-| `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits. | [beta_angle.md](documentation/beta_angle.md) |
+| `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits (overview figure, first epoch of each sample day). Also provides the Sun ephemeris and orbit settings imported by `argument_of_latitude.py`; the daily β of the evaluation comes from `daily_geometry.csv`. | [beta_angle.md](documentation/beta_angle.md) |
 | `beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months; plateau-and-breakdown fit with and without declination, tables per \|β\| class (10° bins below 60°, then eclipsed and eclipse-free days) and month or season. Needs `acc_daily_stats.csv` from `compare_erp.py --all` and `daily_geometry.csv` from `argument_of_latitude.py --geometry`. | [beta_improvement.md](documentation/beta_improvement.md) |
 | `geometry_statistics.py` | Beta-angle numbers for the thesis text that the other scripts do not produce: \|β\| range, eclipse threshold and eclipse-free days, correlation of \|β\| with the declination and with the daily RMS of the ERP-only differences, monthly mean \|β\| and declination, geometry of the example days. Needs `daily_geometry.csv` from `argument_of_latitude.py --geometry` and `erp_daily_stats.csv`, `acc_daily_stats.csv` from `compare_erp.py --all`. | [geometry_statistics.md](documentation/geometry_statistics.md) |
 | `argument_of_latitude.py` | Maps the per-bin change of the high-pass residual RMS (or the ERP-only differences) over day × argument of latitude u, with the subsolar point u_sun overlaid; optional bins in u − u_sun. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. With `--geometry`, it only writes `daily_geometry.csv` (β as daily mean over all orbit epochs, declination, mean orbit radius, eclipse flag), the single source of the daily β for all scripts. | [argument_of_latitude.md](documentation/argument_of_latitude.md) |
@@ -77,23 +102,24 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 
 ## Thesis figures
 
-Two small scripts produce material for thesis figures that is not part of the evaluation chain. Both write to `~/Masterarbeit/Masterarbeit/Plots`; the filter response as PDF and PNG with a serif font and Computer Modern math to match LaTeX.
+Two small scripts produce material for thesis figures that is not part of the evaluation chain. Both write to `output_dir`; the filter response as PDF and PNG with a serif font and Computer Modern math to match LaTeX.
 
-| Script | Figure | Usage |
-|---|---|---|
-| `highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python highpass_response.py` |
-| `flux_difference.py` | Difference of the reflected shortwave exitance ERA5 − CERES SYN1deg-1H for one hour on the 1° CERES grid (ERA5 as cos-latitude weighted block mean), saved as `Plots/flux_difference_<YYYYMMDD>T<HHMM>.nc` (variable `M_r_diff` in W/m²). ERA5 is selected by the end of the hour, CERES by its middle. Prints the area-weighted mean and RMS, also stored as file attributes. | `python flux_difference.py --hour 2026-01-15T11:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` |
+| Script | Figure | Usage | Documentation |
+|---|---|---|---|
+| `highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python highpass_response.py` | [highpass_response.md](documentation/highpass_response.md) |
+| `flux_difference.py` | Difference of the reflected shortwave exitance ERA5 − CERES SYN1deg-1H for one hour on the 1° CERES grid (ERA5 regridded by area-weighted overlap, as in `GriddedDataTimeSeries2Era5Flux`), saved as `<output_dir>/flux_difference_<YYYYMMDD>T<HHMM>.nc` (variable `M_r_diff` in W/m²). ERA5 is selected by the end of the hour, CERES by its middle. Prints the area-weighted mean and RMS, also stored as file attributes. | `python flux_difference.py --hour 2026-01-15T11:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` | [flux_difference.md](documentation/flux_difference.md) |
 
-Without arguments, `flux_difference.py` uses 2026-01-15 11:00–12:00 UTC and the January 2026 files in `~/Masterarbeit-Data/ERA5` and `~/Masterarbeit-Data/CERES`.
+Without arguments, `flux_difference.py` uses 2026-01-15 11:00–12:00 UTC and the January 2026 files in `data_dir/ERA5` and `data_dir/CERES`.
 
 ## GROOPS changes
 
 | Document | Content |
 |---|---|
-| [groops_erp_model_process.md](groops_changes/groops_erp_model_process.md) | Overview: why and how ERA5 was integrated into the ERP model, design decisions and settings |
-| [miscAccelerationsRadiationPressure.md](groops_changes/miscAccelerationsRadiationPressure.md) | Change log and line-by-line explanation of the ERP model with the new shortwave flux input |
-| [doc_griddedDataTimeSeries2Era5Flux.md](groops_changes/doc_griddedDataTimeSeries2Era5Flux.md) | Usage of the new program `GriddedDataTimeSeries2Era5Flux` |
-| [griddedDataTimeSeries2Era5Flux.md](groops_changes/griddedDataTimeSeries2Era5Flux.md) | Line-by-line explanation of `GriddedDataTimeSeries2Era5Flux` |
+| [groops_erp_model_process.md](groops/groops_erp_model_process.md) | Overview: why and how ERA5 was integrated into the ERP model, design decisions and settings |
+| [miscAccelerationsRadiationPressure.md](groops/miscAccelerationsRadiationPressure.md) | Change log and line-by-line explanation of the ERP model with the new shortwave flux input |
+| [doc_griddedDataTimeSeries2Era5Flux.md](groops/doc_griddedDataTimeSeries2Era5Flux.md) | Usage of the new program `GriddedDataTimeSeries2Era5Flux` |
+| [griddedDataTimeSeries2Era5Flux.md](groops/griddedDataTimeSeries2Era5Flux.md) | Line-by-line explanation of `GriddedDataTimeSeries2Era5Flux` |
+| [erp_model_loop_all.xml](groops/erp_model_loop_all.xml) | GROOPS script of the processing chain for Sep 2025 – Aug 2026. Per month: ERA5 import (`NetCdf2GriddedDataTimeSeries`), ERA5 fluxes (`GriddedDataTimeSeries2Era5Flux`), CERES SYN1deg SW/LW (`FileConvert`), and a daily `LoopPrograms` with the six `SimulateAccelerometer` runs and `InstrumentSynchronize` with the accelerometer. All months are enabled; single months can be switched off with `disabled="1"`. `groopsDataDir` and `DataDir` in `<global>` must be set to the local directories. |
 
 Summary of the changes:
 
@@ -103,7 +129,7 @@ Summary of the changes:
 ## Data layout
 
 ```
-~/Masterarbeit-Data/
+<data_dir>/
 ├── ERA5/                 merged ERA5 netCDF per month
 ├── CERES/                CERES SYN1deg-1H netCDF per month
 ├── Orbit/                GRACEFO-1_reducedDynamicOrbit_<date>.txt
@@ -113,15 +139,16 @@ Summary of the changes:
 └── <YYYY-MM-DD>/         simulations and synchronized accelerometer per day
 ```
 
-Results are written to `~/Masterarbeit/Masterarbeit/Plots/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`, `robustness/`; `argument_of_latitude/` and `scale_factor/` inside `all/` or `<YYYY-MM>/`).
+Results are written to `<output_dir>/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`, `robustness/`; `argument_of_latitude/` and `scale_factor/` inside `all/` or `<YYYY-MM>/`).
 
 ## Processing a new month
 
 ```bash
 python download_era5.py 2026-03
 python download_itsg.py --start 2026-03-01 --end 2026-03-31
-python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
-# GROOPS: import + fluxes + FileConvert + daily loop for the month
+python groops/ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
+# GROOPS: copy a month block in groops/erp_model_loop_all.xml
+# (import, fluxes, FileConvert, daily loop), adapt file names and the MJD range
 python compare_erp.py --month 2026-03
 ```
 
@@ -129,7 +156,7 @@ After all months: `python compare_erp.py --all`, `python argument_of_latitude.py
 
 ## Requirements
 
-- GROOPS with the changes described in `groops_changes/`
+- GROOPS with the changes described in `groops/`
 - Python 3.9+: `numpy`, `scipy`, `matplotlib`, `pandas`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
 
 ```bash

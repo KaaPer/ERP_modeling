@@ -11,9 +11,9 @@ scale_factor.py, so they come from the same daily beta as everything else
   acc          monthly number of evaluated days, mean |beta| and mean declination (Table residuals_month)
   days         beta, declination and eclipse flag of the example days
 
-Reads Plots/all/period/{daily_geometry,erp_daily_stats,acc_daily_stats}.csv; acc_daily_stats.csv
+Reads <output_dir>/all/period/{daily_geometry,erp_daily_stats,acc_daily_stats}.csv; acc_daily_stats.csv
 contains the evaluated days only (excluded days are left out by compare_erp.py --all).
-Writes Plots/all/period/geometry_statistics.txt (the console output) and geometry_monthly.csv.
+Writes <output_dir>/all/period/geometry_statistics.txt (the console output) and geometry_monthly.csv.
 
 Usage:
     python geometry_statistics.py

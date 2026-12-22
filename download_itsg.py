@@ -13,21 +13,21 @@ import time
 import urllib.error
 import urllib.request
 from datetime import date, timedelta
-from pathlib import Path
 
 from tqdm import tqdm
 
+import config
+
 BASE_URL = "https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational"
 SATELLITE = "GRACEFO-1"
-DATA_DIR = Path.home() / "Masterarbeit-Data"
 
 START = date(2026, 5, 1)
 END = date(2026, 5, 31)
 
 # product -> (local directory, file extensions to try in this order)
 PRODUCTS = {
-    "attitude":            (DATA_DIR / "Attitude", [".txt"]),
-    "reducedDynamicOrbit": (DATA_DIR / "Orbit",    [".txt"]),
+    "attitude":            (config.ATTITUDE_DIR, [".txt"]),     # from config.json
+    "reducedDynamicOrbit": (config.ORBIT_DIR,    [".txt"]),
 }
 
 RETRIES = 3

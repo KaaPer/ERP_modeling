@@ -90,7 +90,7 @@ Why split it this way: the import reuses GROOPS' tested netCDF reader and file w
 
 ## The program GriddedDataTimeSeries2Era5Flux
 
-`source/programs/grid/griddedDataTimeSeries2Era5Flux.cpp` converts the raw ERA5 file into the two model inputs in one pass. It is registered as `SINGLEPROCESS` with tags Grid and TimeSeries.
+`source/programs/griddedData/griddedDataTimeSeries2Era5Flux.cpp` converts the raw ERA5 file into the two model inputs in one pass. It is registered as `SINGLEPROCESS` with tags Grid and TimeSeries.
 
 1. **Check the input.** Spline degree must be 1, the configured columns must exist, and consecutive epochs must be exactly one accumulation interval apart. A gap or wrong spacing aborts with the offending epoch.
 2. **Build the output grid.** Regular 1° cell-centered grid, north to south, at the configured ellipsoidal height, with unit-sphere areas Δλ · (sin φ_top − sin φ_bottom).

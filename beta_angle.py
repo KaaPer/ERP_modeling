@@ -19,16 +19,17 @@ import io
 import urllib.error
 import urllib.request
 from datetime import date, timedelta
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 from tqdm import tqdm
 
+import config
+
 BASE_URL = "https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational"
 SATELLITE = "GRACEFO-1"
-ORBIT_DIR = Path.home() / "Masterarbeit-Data/Orbit"
-OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
+ORBIT_DIR = config.ORBIT_DIR           # from config.json
+OUT_DIR = config.OUTPUT_DIR
 
 # months already evaluated, shaded in the plot
 EVALUATED = {}

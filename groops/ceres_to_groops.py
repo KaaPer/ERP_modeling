@@ -12,14 +12,17 @@ Output is GROOPS text format (.txt). Convert to binary for speed with FileConver
 """
 import sys
 from pathlib import Path
+
 from tqdm import tqdm
 
 import numpy as np
 import xarray as xr
 
-BASE_DIR = Path.home() / "Masterarbeit-Data"
-IN_DIR = BASE_DIR / "CERES"
-OUT_DIR = BASE_DIR
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # config.py in the repository root
+import config  # noqa: E402
+
+IN_DIR = config.CERES_DIR              # from config.json
+OUT_DIR = config.DATA_DIR
 
 # one or several monthly CERES files, concatenated in time
 INPUT_FILES = [

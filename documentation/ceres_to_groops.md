@@ -6,6 +6,7 @@ Converts CERES SYN1deg-1H top-of-atmosphere fluxes (netCDF from the CERES orderi
 
 - Python 3.9+
 - `numpy`, `xarray`, `netCDF4`, `tqdm`
+- `config.py` and `config.json` in the repository root (one level above `groops/`)
 
 ## Input
 
@@ -16,20 +17,20 @@ CERES SYN1deg-1H (Edition 4.2), subset with the variables
 | `toa_sw_all_1h` | observed TOA shortwave flux, all-sky, hourly mean [W/m²] (upward, reflected) |
 | `toa_lw_all_1h` | observed TOA longwave flux, all-sky, hourly mean [W/m²] (upward, emitted) |
 
-on the 1° grid (`lon` 0.5…359.5°, `lat` ±89.5°), `time` in days since 2000-03-01, tagged at the **middle** of each hour. Files are read from `IN_DIR` (`~/Masterarbeit-Data/CERES`).
+on the 1° grid (`lon` 0.5…359.5°, `lat` ±89.5°), `time` in days since 2000-03-01, tagged at the **middle** of each hour. Files are read from `IN_DIR` (`data_dir/CERES`).
 
 ## Usage
 
 ```bash
-python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
-python ceres_to_groops.py                      # files from INPUT_FILES in the script
+python groops/ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
+python groops/ceres_to_groops.py                      # files from INPUT_FILES in the script
 ```
 
 Several file names on the command line are concatenated in time into one output. For one output per month, run the script once per file; months can run in parallel:
 
 ```bash
 for m in 20260301-20260331 20260601-20260630; do
-    python ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_$m.nc > ceres_$m.log 2>&1 &
+    python groops/ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_$m.nc > ceres_$m.log 2>&1 &
 done
 wait; grep covers ceres_*.log
 ```
@@ -44,7 +45,7 @@ wait; grep covers ceres_*.log
 
 ## Output
 
-`OUT_DIR` (default `~/Masterarbeit-Data`):
+`OUT_DIR` (`data_dir`, see `config.json`):
 
 ```
 ceres-syn1deg-1h_sw_<YYYYMMDD>h00-<YYYYMMDD>h00.txt
@@ -75,9 +76,8 @@ Convert to binary with GROOPS `FileConvert` (`.txt` → `.dat`), then delete the
 
 | Constant | Meaning |
 |---|---|
-| `BASE_DIR` | `~/Masterarbeit-Data` |
-| `IN_DIR` | folder of the CERES netCDF files (`BASE_DIR/CERES`) |
-| `OUT_DIR` | output folder (`BASE_DIR`) |
+| `IN_DIR` | folder of the CERES netCDF files (`data_dir/CERES`, from `config.json`) |
+| `OUT_DIR` | output folder (`data_dir`, from `config.json`) |
 | `INPUT_FILES` | default input if no file names are given |
 | `VARIABLES` | output name → CERES variable |
 | `HEIGHT` | ellipsoidal height of the grid points (30,000 m) |

@@ -35,8 +35,8 @@ https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/GRACEFO-1/<pro
 
 | Product | Content | Local folder |
 |---|---|---|
-| `attitude` | rotation SRF → CRF as quaternions, 10 s | `~/Masterarbeit-Data/Attitude` |
-| `reducedDynamicOrbit` | position and velocity in the CRF, 10 s | `~/Masterarbeit-Data/Orbit` |
+| `attitude` | rotation SRF → CRF as quaternions, 10 s | `data_dir/Attitude` |
+| `reducedDynamicOrbit` | position and velocity in the CRF, 10 s | `data_dir/Orbit` |
 
 Both are GROOPS instrument files in text format and are used directly by `SimulateAccelerometer` (`inputfileStarCamera`, `inputfileOrbit`). Both midnight epochs are included in each daily file.
 
@@ -52,13 +52,12 @@ Both are GROOPS instrument files in text format and are used directly by `Simula
 |---|---|---|
 | `BASE_URL` | ITSG operational products | server path |
 | `SATELLITE` | `GRACEFO-1` | satellite |
-| `DATA_DIR` | `~/Masterarbeit-Data` | local root |
-| `PRODUCTS` | attitude, reducedDynamicOrbit | product → (local folder, extensions to try) |
+| `PRODUCTS` | attitude, reducedDynamicOrbit | product → (local folder `data_dir/Attitude` or `data_dir/Orbit` from `config.json`, extensions to try) |
 | `RETRIES` | 3 | download attempts per file |
 
 ## Check after downloading
 
 ```bash
-cd ~/Masterarbeit-Data
+cd <data_dir>
 for m in 2026-03 2026-06; do echo "$m  orbit $(ls Orbit | grep -c _$m-)  attitude $(ls Attitude | grep -c _$m-)"; done
 ```

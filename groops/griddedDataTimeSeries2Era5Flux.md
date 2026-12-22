@@ -1,6 +1,6 @@
 # GROOPS Program GriddedDataTimeSeries2Era5Flux – Line-by-Line Explanation
 
-Source: `source/programs/grid/griddedDataTimeSeries2Era5Flux.cpp`
+Source: `source/programs/griddedData/griddedDataTimeSeries2Era5Flux.cpp`
 
 Converts ERA5 hourly accumulated top-of-atmosphere radiation into reflected shortwave and emitted longwave flux files for the radiation pressure model (`inputfileShortwaveFluxTimeSeries`, `inputfileLongwaveFluxTimeSeries`).
 

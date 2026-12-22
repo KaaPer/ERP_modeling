@@ -19,7 +19,7 @@ The script imports from the two other scripts, so changes there (file names, hig
 | From | Used |
 |---|---|
 | `compare_erp.py` | `DATA_DIR`, `OUT_DIR`, `FILES`, `COMPARISONS`, `AXES`, `UNIT`, `find_days`, `available_days`, `load_and_align`, `highpass` |
-| `beta_angle.py` | `ORBIT_DIR`, `SATELLITE`, `sun_direction` |
+| `beta_angle.py` | `ORBIT_DIR`, `SATELLITE`, `sun_direction` (solar declination), `sun_direction_crf` (β, u_sun) |
 
 ## Input
 
@@ -87,7 +87,7 @@ The mean, not the RMS, keeps the sign, so day and night side can be distinguishe
 2. **High-pass** (`acc` only) with `compare_erp.highpass`, identical to the daily evaluation in `compare_erp.py`.
 3. **Geometry.** For every orbit epoch (CRF), the orbit normal n = r × v / |r × v|, the node direction e_Ω = z × n / |z × n| and the in-plane direction e_⊥ = n × e_Ω (90° ahead of the node) are formed. Then
    - u = atan2(r · e_⊥, r · e_Ω): argument of latitude, 0° at the ascending node, 90° at the northernmost point
-   - u_sun = atan2(s · e_⊥, s · e_Ω), with s the Sun direction from `beta_angle.sun_direction`: argument of latitude of the Sun projected onto the orbit plane, i.e. the subsolar point of the orbit. The day side is centred on u_sun, the night side on u_sun + 180°.
+   - u_sun = atan2(s · e_⊥, s · e_Ω), with s the Sun direction in the CRF from `beta_angle.sun_direction_crf`: argument of latitude of the Sun projected onto the orbit plane, i.e. the subsolar point of the orbit. The day side is centred on u_sun, the night side on u_sun + 180°.
 4. **Interpolation.** u and u_sun are unwrapped, interpolated linearly to the accelerometer epochs and wrapped back to [0°, 360°).
 5. **Eclipse boundaries** (`--sun-relative` only). Per day, beta = arcsin of the daily mean of n · s over all epochs of the orbit file and the mean orbit radius r give the shadow entry and exit of a cylindrical Earth shadow of radius `R_EARTH`:
    ```
@@ -118,10 +118,10 @@ All orbit files are written, including excluded days and days outside the evalua
 
 ## Output
 
-Below `OUT_DIR` (default `~/Masterarbeit/Masterarbeit/Plots`): `all/argument_of_latitude/` or `<YYYY-MM>/argument_of_latitude/` with `--month`. File names are `<comparison>_<axis>_<u|du>`, e.g. `acc_z_u`.
+Below `OUT_DIR` (`output_dir` in `config.json`): `all/argument_of_latitude/` or `<YYYY-MM>/argument_of_latitude/` with `--month`. File names are `<comparison>_<axis>_<u|du>`, e.g. `acc_z_u`.
 
 ```
-Plots/<all|YYYY-MM>/argument_of_latitude/
+<output_dir>/<all|YYYY-MM>/argument_of_latitude/
 ├── <comparison>_<axis>_<u|du>.png
 ├── <comparison>_<axis>_<u|du>.pdf
 └── <comparison>_<axis>_<u|du>.npz

@@ -1,5 +1,7 @@
 .cdsapirc
 *.nc
 *.json
+!config.example.json
 *.log
 __pycache__
+*.txt

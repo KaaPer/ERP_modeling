@@ -3,7 +3,7 @@
 Convert the binary file first with GROOPS FileConvert (.dat -> .txt).
 
 Usage:
-    python check_accelerometer.py ~/Masterarbeit-Data/Grace_Acc/gracefo1_accelerometer_2026-05.txt
+    python check_accelerometer.py <data_dir>/Grace_Acc/gracefo1_accelerometer_2026-05.txt
     python check_accelerometer.py <file> --start 2026-05-01 --end 2026-05-31 --min-coverage 0.95 --gap 60
 """
 import argparse

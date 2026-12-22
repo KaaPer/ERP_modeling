@@ -3,19 +3,20 @@
 Zero-phase Butterworth (order 4, applied forward and backward), cut-off period 6 h, sampling 10 s.
 The effective response of the forward-backward filter is |H(f)|^2.
 
-Usage:  python plot_highpass_response.py      -> Plots/highpass_response.pdf / .png
+Usage:  python highpass_response.py      -> <output_dir>/highpass_response.pdf / .png
 """
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import butter, sosfreqz
 
+import config
+
 ORDER = 4
 CUTOFF_HOURS = 6.0
 SAMPLING_S = 10.0
 REVS_PER_DAY = 15.37          # GRACE-FO, mean orbital frequency estimated from the data
-PLOT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
+PLOT_DIR = config.OUTPUT_DIR           # from config.json
 OUT = PLOT_DIR / "highpass_response"
 
 plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 10,

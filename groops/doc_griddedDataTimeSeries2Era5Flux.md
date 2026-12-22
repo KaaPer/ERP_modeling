@@ -1,6 +1,6 @@
 # GriddedDataTimeSeries2Era5Flux (GROOPS program)
 
-Converts ERA5 hourly accumulated TOA radiation into reflected shortwave and emitted longwave flux files for the GROOPS radiation pressure model. Source: `source/programs/griddedData/griddedDataTimeSeries2Era5TOAFlux.cpp`. A line-by-line explanation of the code is in `groops_era5flux_line_by_line.md`.
+Converts ERA5 hourly accumulated TOA radiation into reflected shortwave and emitted longwave flux files for the GROOPS radiation pressure model. Source: `source/programs/griddedData/griddedDataTimeSeries2Era5Flux.cpp`. A line-by-line explanation of the code is in [griddedDataTimeSeries2Era5Flux.md](griddedDataTimeSeries2Era5Flux.md).
 
 ## Processing chain
 

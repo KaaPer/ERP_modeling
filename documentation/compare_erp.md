@@ -13,7 +13,7 @@ pip install numpy scipy matplotlib tqdm
 
 ## Input
 
-One directory per day below `DATA_DIR` (default `~/Masterarbeit-Data`), named `YYYY-MM-DD`, as written by the GROOPS loop:
+One directory per day below `DATA_DIR` (`data_dir` in `config.json`), named `YYYY-MM-DD`, as written by the GROOPS loop:
 
 | File | Content |
 |---|---|
@@ -133,10 +133,10 @@ acc: automatically excluded 2 day(s):
 
 ## Output
 
-Below `OUT_DIR` (default `~/Masterarbeit/Masterarbeit/Plots`), one folder per evaluation: `<YYYY-MM>` for `--month`, `<start>_<end>` for a period, `all` for `--all`.
+Below `OUT_DIR` (`output_dir` in `config.json`), one folder per evaluation: `<YYYY-MM>` for `--month`, `<start>_<end>` for a period, `all` for `--all`.
 
 ```
-Plots/<period>/
+<output_dir>/<period>/
 ├── compare_erp_log.txt
 ├── days/<YYYY-MM-DD>/<comparison>/      per day (if day plots are on)
 └── period/
@@ -177,8 +177,8 @@ For comparisons against a common reference (`acc`), the log also counts on how m
 
 | Constant | Default | Meaning |
 |---|---|---|
-| `DATA_DIR` | `~/Masterarbeit-Data` | day directories |
-| `OUT_DIR` | `~/Masterarbeit/Masterarbeit/Plots` | output root |
+| `DATA_DIR` | `data_dir` from `config.json` | day directories |
+| `OUT_DIR` | `output_dir` from `config.json` | output root |
 | `PERIOD` | `("2026-05-01", "2026-05-31")` | period if no option is given |
 | `FILES` | | name → (file, label) of all series |
 | `COMPARISONS` | `erp`, `acc` | series, pairs, mean removal, high-pass, exclusions |

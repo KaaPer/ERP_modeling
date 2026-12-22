@@ -4,8 +4,8 @@ Uses compare_erp.py unchanged (imported, nothing is modified). Only the "acc" co
 computed, only for the excluded days plus control days, with the same filter window as in the
 full run (the day and its directly adjacent available days). No plots.
 
-Reads:   DATA_DIR (read only), Plots/all/period/acc_daily_stats.csv and acc_excluded_days.csv
-Writes:  Plots/robustness/acc_daily_stats_excluded.csv (new folder, refuses to overwrite)
+Reads:   DATA_DIR (read only), <output_dir>/all/period/acc_daily_stats.csv and acc_excluded_days.csv
+Writes:  <output_dir>/robustness/acc_daily_stats_excluded.csv (new folder, refuses to overwrite)
 
 Usage (in the folder of compare_erp.py):
   python robustness_excluded_days.py

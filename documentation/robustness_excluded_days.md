@@ -18,16 +18,16 @@ There are no command-line options. Paths, control days and tolerance are set at 
 
 | Constant | Default | Meaning |
 |---|---|---|
-| `RUN_DIR` | `Plots/all/period` | output of `compare_erp.py --all` (read only) |
-| `OUT_DIR` | `Plots/robustness` | output folder |
+| `RUN_DIR` | `<output_dir>/all/period` | output of `compare_erp.py --all` (read only) |
+| `OUT_DIR` | `<output_dir>/robustness` | output folder |
 | `CONTROL_DAYS` | `2026-04-17`, `2026-01-15` | retained days used to check the recomputation |
 | `TOL` | `1e-6` | maximum relative deviation of the control days |
 
 ## Input
 
 - `DATA_DIR` from `compare_erp.py`: simulations and synchronized accelerometer per day (read only)
-- `Plots/all/period/acc_excluded_days.csv`: the days to recompute
-- `Plots/all/period/acc_daily_stats.csv`: daily statistics of the retained days
+- `<output_dir>/all/period/acc_excluded_days.csv`: the days to recompute
+- `<output_dir>/all/period/acc_daily_stats.csv`: daily statistics of the retained days
 
 ## Method
 
@@ -39,7 +39,7 @@ There are no command-line options. Paths, control days and tolerance are set at 
 
 ## Output
 
-`Plots/robustness/acc_daily_stats_excluded.csv`: one row per excluded day, difference and axis, same columns as `acc_daily_stats.csv` (values in m/s²). The script does not overwrite an existing file; delete or rename it to rerun.
+`<output_dir>/robustness/acc_daily_stats_excluded.csv`: one row per excluded day, difference and axis, same columns as `acc_daily_stats.csv` (values in m/s²). The script does not overwrite an existing file; delete or rename it to rerun.
 
 Console output, for 327 days (excluded days left out) and 341 days (excluded days included), radial axis:
 

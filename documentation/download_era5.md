@@ -55,7 +55,7 @@ Because accumulations are tagged at the end of the hour, this covers exactly the
 
 ## Output
 
-`OUT_DIR` (default `~/Masterarbeit-Data/ERA5`):
+`OUT_DIR` (`data_dir/ERA5`, see `config.json`):
 
 ```
 reanalysis-era5-single-levels_tisr-tsr-ttr_<YYYYMMDD>h<HH>-<YYYYMMDD>h<HH>.nc

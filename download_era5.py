@@ -12,12 +12,13 @@ Usage:
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, timedelta
-from pathlib import Path
 
 import cdsapi
 import xarray as xr
 
-OUT_DIR = Path.home() / "Masterarbeit-Data/ERA5"
+import config
+
+OUT_DIR = config.ERA5_DIR              # from config.json
 
 SHORT = {
     "toa_incident_solar_radiation": "tisr",

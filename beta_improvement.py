@@ -1,8 +1,8 @@
 """Improvement of hourly ERP inputs over the CERES climatology as a function of the beta angle.
 
 Reads the daily accelerometer residual statistics of the full run of compare_erp.py
-(Plots/all/period/acc_daily_stats.csv) and the daily geometry from argument_of_latitude.py --geometry
-(Plots/all/period/daily_geometry.csv: beta, solar declination, eclipse flag), and plots the daily
+(<output_dir>/all/period/acc_daily_stats.csv) and the daily geometry from argument_of_latitude.py --geometry
+(<output_dir>/all/period/daily_geometry.csv: beta, solar declination, eclipse flag), and plots the daily
 relative change of the residual RMS (high-pass, z) against |beta|, coloured by month.
 
 Classes for the binned means and the tables: 10 deg bins of |beta| below 60 deg; above, the days are
@@ -18,12 +18,13 @@ Usage:
 """
 import argparse
 import csv
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-PLOT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
+import config
+
+PLOT_DIR = config.OUTPUT_DIR           # from config.json
 GEOMETRY_CSV = PLOT_DIR / "all" / "period" / "daily_geometry.csv"   # argument_of_latitude.py --geometry
 MONTHS = ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02",
           "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"]

@@ -1,15 +1,15 @@
 """Difference of the reflected shortwave exitance ERA5 - CERES SYN1deg-1H for one hour, saved as netCDF.
 
-ERA5 (0.25 deg) is averaged to the 1 deg CERES cells (cos-latitude weighted block mean), then
-CERES is subtracted. The hour is given by its start; ERA5 is selected by valid_time = start + 1 h
+ERA5 (0.25 deg) is averaged to the 1 deg CERES cells by area-weighted overlap, as in the GROOPS
+program GriddedDataTimeSeries2Era5Flux, then CERES is subtracted. The hour is given by its start; ERA5 is selected by valid_time = start + 1 h
 (end of the hour), CERES by time = start + 30 min (middle of the hour).
 
-Output: Plots/flux_difference_<YYYYMMDD>T<HHMM>.nc with M_r_diff(lat, lon) in W/m², lon -179.5...179.5,
+Output: <output_dir>/flux_difference_<YYYYMMDD>T<HHMM>.nc with M_r_diff(lat, lon) in W/m², lon -179.5...179.5,
 lat -89.5...89.5.
 
 Usage:
-    python plot_flux_maps.py                                   # 2026-01-15 11:00-12:00 UTC, January files
-    python plot_flux_maps.py --hour 2026-04-17T12:00 --era5 <file.nc> --ceres <file.nc>
+    python flux_difference.py                                  # 2026-01-15 11:00-12:00 UTC, January files
+    python flux_difference.py --hour 2026-04-17T12:00 --era5 <file.nc> --ceres <file.nc>
 """
 import argparse
 from pathlib import Path
@@ -17,11 +17,12 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-DATA_DIR = Path.home() / "Masterarbeit-Data"
-ERA5_FILE = DATA_DIR / "ERA5/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01.nc"
-CERES_FILE = DATA_DIR / "CERES/CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260101-20260131.nc"
+import config
+
+ERA5_FILE = config.ERA5_DIR / "reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01.nc"
+CERES_FILE = config.CERES_DIR / "CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260101-20260131.nc"
 HOUR = "2026-01-15T11:00"
-PLOT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
+PLOT_DIR = config.OUTPUT_DIR
 
 CERES_EPOCH = np.datetime64("2000-03-01T00:00")
 
@@ -52,17 +53,32 @@ def ceres_mr(path, hour):
     return lon[order_lon], lat[order_lat], mr[np.ix_(order_lat, order_lon)]
 
 
-def block_mean_1deg(lon, lat, val, lon_c, lat_c):
-    """cos-latitude weighted mean of the 0.25 deg points inside each 1 deg cell, on the CERES coordinates."""
-    lon_g, lat_g = np.meshgrid(lon, lat)
-    i = np.clip(np.floor(lat_g + 90).astype(int), 0, 179)
-    k = np.clip(np.floor(lon_g + 180).astype(int), 0, 359)
-    w = np.cos(np.deg2rad(lat_g))
-    num, den = np.zeros((180, 360)), np.zeros((180, 360))
-    np.add.at(num, (i, k), w * val)
-    np.add.at(den, (i, k), w)
-    mean = num / np.where(den > 0, den, np.nan)
-    return mean[np.ix_(np.floor(lat_c + 90).astype(int), np.floor(lon_c + 180).astype(int))]
+def overlap_1d(lo_in, hi_in, lo_out, hi_out):
+    """Overlap lengths [deg] of input intervals (columns) with output intervals (rows), >= 0."""
+    return np.clip(np.minimum(hi_in[None, :], hi_out[:, None]) - np.maximum(lo_in[None, :], lo_out[:, None]), 0, None)
+
+
+def overlap_mean(lon, lat, val, lon_c, lat_c, res_out=1.0):
+    """Area-weighted mean of the ERA5 field on the output cells centred at lat_c, lon_c.
+
+    As in GriddedDataTimeSeries2Era5Flux: every ERA5 point is a cell of the input resolution
+    (bounds clipped at the poles), weighted by its overlap area with each output cell on the
+    unit sphere, dlambda * (sin phi_top - sin phi_bottom). Longitudes wrap at +-180 deg.
+    """
+    res_in = float(np.median(np.abs(np.diff(lat))))
+    # latitude: overlap in sin(phi)
+    s = lambda deg: np.sin(np.deg2rad(deg))
+    top_in, bot_in = np.minimum(lat + res_in / 2, 90.0), np.maximum(lat - res_in / 2, -90.0)
+    top_out, bot_out = lat_c + res_out / 2, lat_c - res_out / 2
+    w_lat = np.clip(s(np.minimum(top_in[None, :], top_out[:, None]))
+                    - s(np.maximum(bot_in[None, :], bot_out[:, None])), 0, None)
+    # longitude: overlap in deg, input cells shifted by -360, 0, +360 for the wrap at +-180
+    w_lon = sum(overlap_1d(lon - res_in / 2 + shift, lon + res_in / 2 + shift, lon_c - res_out / 2, lon_c + res_out / 2)
+                for shift in (-360.0, 0.0, 360.0))
+    ok = np.isfinite(val)
+    num = w_lat @ np.where(ok, val, 0.0) @ w_lon.T
+    den = w_lat @ ok.astype(float) @ w_lon.T
+    return num / np.where(den > 0, den, np.nan)
 
 
 def main():
@@ -74,7 +90,7 @@ def main():
 
     lon_e, lat_e, mr_e = era5_mr(args.era5, args.hour)
     lon_c, lat_c, mr_c = ceres_mr(args.ceres, args.hour)
-    diff = block_mean_1deg(lon_e, lat_e, mr_e, lon_c, lat_c) - mr_c
+    diff = overlap_mean(lon_e, lat_e, mr_e, lon_c, lat_c) - mr_c
 
     w = np.cos(np.deg2rad(lat_c))[:, None] * np.ones_like(diff)
     ok = np.isfinite(diff)
@@ -84,7 +100,7 @@ def main():
     hour = np.datetime64(args.hour)
     ds = xr.Dataset(
         {"M_r_diff": (("lat", "lon"), diff.astype(np.float32), {
-            "long_name": "reflected shortwave exitance, ERA5 (1 deg block mean) minus CERES SYN1deg-1H",
+            "long_name": "reflected shortwave exitance, ERA5 (1 deg area-weighted overlap mean) minus CERES SYN1deg-1H",
             "units": "W m-2"})},
         coords={"lat": ("lat", lat_c, {"units": "degrees_north"}),
                 "lon": ("lon", lon_c, {"units": "degrees_east"}),

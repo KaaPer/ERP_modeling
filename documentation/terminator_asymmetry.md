@@ -12,7 +12,7 @@ The test detects only an offset. Hourly smearing of a correctly time-tagged inpu
 
 ## Input
 
-The Sun-relative maps written by `argument_of_latitude.py` with `--sun-relative` in `Plots/all/argument_of_latitude/`:
+The Sun-relative maps written by `argument_of_latitude.py` with `--sun-relative` in `<output_dir>/all/argument_of_latitude/`:
 
 | File | Content |
 |---|---|

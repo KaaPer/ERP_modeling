@@ -34,15 +34,16 @@ import argparse
 import csv
 import re
 import sys
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 from tqdm import tqdm
 
-DATA_DIR = Path.home() / "Masterarbeit-Data"
-OUT_DIR = Path.home() / "Masterarbeit/Masterarbeit/Plots"
+import config
+
+DATA_DIR = config.DATA_DIR             # day directories, from config.json
+OUT_DIR = config.OUTPUT_DIR            # output root, from config.json
 
 PERIOD = ("2026-05-01", "2026-05-31")   # default period if no arguments are given; None = all day directories
 

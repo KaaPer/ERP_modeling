@@ -5,8 +5,8 @@ Plots the daily improvement of the hourly ERP inputs (CERES SYN1deg hourly, ERA5
 ## Requirements
 
 - Python 3.9+, `numpy`, `matplotlib`
-- `compare_erp.py --all` (`Plots/all/period/acc_daily_stats.csv`)
-- `argument_of_latitude.py --geometry` (`Plots/all/period/daily_geometry.csv`) covering all months
+- `compare_erp.py --all` (`<output_dir>/all/period/acc_daily_stats.csv`)
+- `argument_of_latitude.py --geometry` (`<output_dir>/all/period/daily_geometry.csv`) covering all months
 
 ## Usage
 
@@ -33,7 +33,7 @@ with the high-pass filtered residuals from `compare_erp.py --all`. **Negative = 
 
 β, solar declination and the eclipse flag of each day are read from `daily_geometry.csv` (β = arcsin of the daily mean of n · s over all orbit epochs), the single source of the daily β for all scripts. Days without a row in the geometry file are skipped and listed on the console.
 
-The daily values are taken from the full run, not from the monthly runs (`Plots/<YYYY-MM>/`). In the full run, every day is filtered together with its adjacent days, also across month boundaries. In a monthly run, the first and last day of the month lack the neighbour in the adjacent month, so the edge effect of the high-pass falls inside these days.
+The daily values are taken from the full run, not from the monthly runs (`<output_dir>/<YYYY-MM>/`). In the full run, every day is filtered together with its adjacent days, also across month boundaries. In a monthly run, the first and last day of the month lack the neighbour in the adjacent month, so the edge effect of the high-pass falls inside these days.
 
 ## Classes and seasons
 
@@ -46,7 +46,7 @@ The eclipse threshold arcsin(R/r) is 68.8–69.1° over Sep 2025 – Aug 2026, s
 
 ## Output
 
-`Plots/beta_comparison/`:
+`<output_dir>/beta_comparison/`:
 
 | File | Content |
 |---|---|
@@ -81,7 +81,7 @@ Reading the class-by-month table along a row (same |β|, different months) shows
 
 | Constant | Meaning |
 |---|---|
-| `PLOT_DIR` | root of the `compare_erp.py` output |
+| `PLOT_DIR` | root of the `compare_erp.py` output, `output_dir` from `config.json` |
 | `ALL_DAILY` | daily statistics of the full run, `PLOT_DIR/all/period/acc_daily_stats.csv` |
 | `GEOMETRY_CSV` | daily geometry, `PLOT_DIR/all/period/daily_geometry.csv` (from `argument_of_latitude.py --geometry`) |
 | `MONTHS` | default months |
