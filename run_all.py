@@ -7,8 +7,8 @@ Usage:
     python run_all.py --only compare_all    # one step
     python run_all.py --day-plots           # monthly evaluations with plots for every day (slow; default: example days only)
 
-Every script is started as its own process with the same Python interpreter; the run stops at the
-first failing step and prints how to resume. The months are taken from the day directories
+Every script is started as its own process with the same Python interpreter (python -m <module>,
+from the repository root); the run stops at the first failing step and prints how to resume. The months are taken from the day directories
 (YYYY-MM-DD) in data_dir. robustness_excluded_days.py does not overwrite its output, so a run that
 includes this step needs an empty output_dir or a deleted <output_dir>/robustness/ folder.
 """
@@ -19,8 +19,8 @@ import sys
 import time
 from pathlib import Path
 
-import config
-from geometry_statistics import EXAMPLE_DAYS           # example days of the thesis detail figures
+from common import config
+from evaluation.geometry_statistics import EXAMPLE_DAYS           # example days of the thesis detail figures
 
 REPO = Path(__file__).resolve().parent
 DAY_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -35,25 +35,25 @@ def months_in_data():
 
 
 def steps(months, day_plots):
-    """(name, script, arguments) in the order of the README. Without --day-plots, the monthly
+    """(name, module, arguments) in the order of the README. Without --day-plots, the monthly
     evaluations plot only the example days (EXAMPLE_DAYS) of the thesis detail figures."""
     plots = [] if day_plots else ["--plot-days", *EXAMPLE_DAYS]
-    out = [(f"compare_{m}", "compare_erp.py", ["--month", m, *plots]) for m in months]
+    out = [(f"compare_{m}", "evaluation.compare_erp", ["--month", m, *plots]) for m in months]
     out += [
-        ("compare_all", "compare_erp.py", ["--all"]),
-        ("geometry", "argument_of_latitude.py", ["--geometry"]),
-        ("beta_improvement", "beta_improvement.py", ["--months", *months]),
-        ("geometry_statistics", "geometry_statistics.py", []),
-        ("aol_acc", "argument_of_latitude.py", []),
-        ("aol_erp", "argument_of_latitude.py", ["--comparison", "erp"]),
-        ("scale_factor", "scale_factor.py", []),
-        ("robustness", "robustness_excluded_days.py", []),
-        ("aol_acc_sun", "argument_of_latitude.py", ["--sun-relative"]),
-        ("aol_erp_sun", "argument_of_latitude.py", ["--comparison", "erp", "--sun-relative"]),
-        ("terminator", "terminator_asymmetry.py", []),
-        ("beta_angle", "beta_angle.py", ["--start", BETA_PERIOD[0], "--end", BETA_PERIOD[1]]),
-        ("highpass_response", "highpass_response.py", []),
-        ("flux_difference", "flux_difference.py", ["--hour", THESIS_HOUR]),
+        ("compare_all", "evaluation.compare_erp", ["--all"]),
+        ("geometry", "evaluation.argument_of_latitude", ["--geometry"]),
+        ("beta_improvement", "evaluation.beta_improvement", ["--months", *months]),
+        ("geometry_statistics", "evaluation.geometry_statistics", []),
+        ("aol_acc", "evaluation.argument_of_latitude", []),
+        ("aol_erp", "evaluation.argument_of_latitude", ["--comparison", "erp"]),
+        ("scale_factor", "evaluation.scale_factor", []),
+        ("robustness", "evaluation.robustness_excluded_days", []),
+        ("aol_acc_sun", "evaluation.argument_of_latitude", ["--sun-relative"]),
+        ("aol_erp_sun", "evaluation.argument_of_latitude", ["--comparison", "erp", "--sun-relative"]),
+        ("terminator", "evaluation.terminator_asymmetry", []),
+        ("beta_angle", "evaluation.beta_angle", ["--start", BETA_PERIOD[0], "--end", BETA_PERIOD[1]]),
+        ("highpass_response", "figures.highpass_response", []),
+        ("flux_difference", "figures.flux_difference", ["--hour", THESIS_HOUR]),
     ]
     return out
 
@@ -72,8 +72,8 @@ def main():
     todo = steps(months, args.day_plots)
     names = [name for name, _, _ in todo]
     if args.list:
-        for name, script, arguments in todo:
-            print(f"{name:<22} python {script} {' '.join(arguments)}")
+        for name, module, arguments in todo:
+            print(f"{name:<22} python -m {module} {' '.join(arguments)}")
         return
     for value in (args.start, args.only):
         if value and value not in names:
@@ -89,9 +89,9 @@ def main():
 
     print(f"data   {config.DATA_DIR}\noutput {config.OUTPUT_DIR}\nmonths {', '.join(months)}\n")
     durations = []
-    for name, script, arguments in todo:
-        cmd = [sys.executable, str(REPO / script), *arguments]
-        print(f"=== {name}: python {script} {' '.join(arguments)}", flush=True)
+    for name, module, arguments in todo:
+        cmd = [sys.executable, "-m", module, *arguments]
+        print(f"=== {name}: python -m {module} {' '.join(arguments)}", flush=True)
         t0 = time.time()
         result = subprocess.run(cmd, cwd=REPO)
         durations.append((name, time.time() - t0))

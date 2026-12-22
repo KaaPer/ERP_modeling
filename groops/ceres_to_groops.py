@@ -11,15 +11,13 @@ CERES tags each hourly mean at the middle of the hour -> boundaries = time +- 30
 Output is GROOPS text format (.txt). Convert to binary for speed with FileConvert (.txt -> .dat).
 """
 import sys
-from pathlib import Path
 
 from tqdm import tqdm
 
 import numpy as np
 import xarray as xr
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # config.py in the repository root
-import config  # noqa: E402
+from common import config
 
 IN_DIR = config.CERES_DIR              # from config.json
 OUT_DIR = config.DATA_DIR

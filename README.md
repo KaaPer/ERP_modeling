@@ -6,34 +6,43 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 
 ```
 .
-├── README.md                      this file
-├── config.example.json            template for config.json (local directories)
-├── config.py                      reads config.json, provides the directories to all scripts
-├── download_era5.py               ERA5 TOA radiation, one netCDF per month
-├── download_itsg.py               GRACE-FO orbits and attitude from ITSG
-├── check_accelerometer.py         gaps and missing days in accelerometer data
-├── check_climatology.py           check that a GROOPS climatology repeats the same 12 months
-├── check_sampling.py              sampling interval and gaps of GROOPS instrument files
-├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
-├── beta_angle.py                  beta angle of GRACE-FO over a period; Sun ephemeris module
-├── beta_improvement.py            improvement of hourly inputs vs. beta angle
-├── geometry_statistics.py         beta-angle numbers for the thesis text from the daily geometry
-├── argument_of_latitude.py        residual change and ERP differences vs. argument of latitude
-├── scale_factor.py                scale factor of the hourly ERP change from the accelerometer residuals
-├── terminator_asymmetry.py        symmetry of the two terminator crossings (time-tag check)
-├── robustness_excluded_days.py    excluded days recomputed, results with and without them
-├── highpass_response.py           frequency response of the 6 h high-pass (thesis figure)
-├── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
-├── plot_style.py                  common colours and legend placement of all figures
-├── run_all.py                     complete evaluation and all figures in one run
-├── documentation/                 detailed usage of every script
-└── groops/                        changes to GROOPS, their documentation, the GROOPS processing script
-                                   and ceres_to_groops.py (CERES SYN1deg-1H -> GROOPS flux files)
+├── README.md                          this file
+├── config.example.json                template for config.json (local directories)
+├── run_all.py                         complete evaluation and all figures in one run
+├── common/                            shared modules
+│   ├── config.py                      reads config.json, provides the directories to all scripts
+│   └── plot_style.py                  common colours and legend placement of all figures
+├── download/                          input data
+│   ├── download_era5.py               ERA5 TOA radiation, one netCDF per month
+│   └── download_itsg.py               GRACE-FO orbits and attitude from ITSG
+├── groops/                            GROOPS processing
+│   ├── ceres_to_groops.py             CERES SYN1deg-1H -> GROOPS flux files
+│   ├── erp_model_loop_all.xml         GROOPS processing script
+│   └── *.md                           changes to GROOPS and their documentation
+├── checks/                            checks of the input data
+│   ├── check_accelerometer.py         gaps and missing days in accelerometer data
+│   ├── check_climatology.py           check that a GROOPS climatology repeats the same 12 months
+│   └── check_sampling.py              sampling interval and gaps of GROOPS instrument files
+├── evaluation/                        evaluation chain
+│   ├── compare_erp.py                 simulations vs. each other and vs. the accelerometer
+│   ├── argument_of_latitude.py        residual change and ERP differences vs. argument of latitude
+│   ├── beta_angle.py                  beta angle of GRACE-FO over a period; Sun ephemeris module
+│   ├── beta_improvement.py            improvement of hourly inputs vs. beta angle
+│   ├── geometry_statistics.py         beta-angle numbers for the thesis text from the daily geometry
+│   ├── scale_factor.py                scale factor of the hourly ERP change from the accelerometer residuals
+│   ├── robustness_excluded_days.py    excluded days recomputed, results with and without them
+│   └── terminator_asymmetry.py        symmetry of the two terminator crossings (time-tag check)
+├── figures/                           stand-alone thesis figures
+│   ├── highpass_response.py           frequency response of the 6 h high-pass
+│   └── flux_difference.py             ERA5 − CERES reflected SW exitance for one hour, as netCDF
+└── documentation/                     detailed usage of every script, same subfolders as the code
 ```
+
+All scripts are started as modules from the repository root, e.g. `python -m evaluation.compare_erp --month 2026-03`; only `run_all.py` is started directly.
 
 ## Configuration
 
-All scripts read the local directories from `config.json` in the repository root, via `config.py`. The file is not tracked by Git; create it once from the template:
+All scripts read the local directories from `config.json` in the repository root, via `common/config.py`. The file is not tracked by Git; create it once from the template:
 
 ```bash
 cp config.example.json config.json
@@ -87,20 +96,20 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 
 | Script | Purpose | Documentation |
 |---|---|---|
-| `download_era5.py` | Downloads ERA5 `tisr`, `tsr`, `ttr` for whole months and merges them into one netCDF per month; parallel and resumable. | [download_era5.md](documentation/download_era5.md) |
-| `download_itsg.py` | Downloads and unpacks GRACE-FO 1 reduced-dynamic orbits and attitude from the ITSG server; skips existing files, reports data gaps. | [download_itsg.md](documentation/download_itsg.md) |
-| `groops/ceres_to_groops.py` | Converts CERES SYN1deg-1H SW/LW fluxes into GROOPS GriddedDataTimeSeries files (1° grid, 30 km, spline degree 0), same format as the ERA5 files. | [ceres_to_groops.md](documentation/ceres_to_groops.md) |
-| `check_accelerometer.py` | Lists missing and incomplete days and gaps in an accelerometer file before the simulations. | [check_accelerometer.md](documentation/check_accelerometer.md) |
-| `check_sampling.py` | Prints number of epochs, median sampling interval and the most frequent intervals (gaps) of GROOPS instrument files in text format (orbit, attitude, accelerometer); binary `.dat` files must be converted with `FileConvert` first. | [check_sampling.md](documentation/check_sampling.md) |
-| `compare_erp.py` | Compares the simulations with each other and with the accelerometer (high-pass < 6 h), per day, month and over the entire time; automatic and manual exclusion of outlier days. | [compare_erp.md](documentation/compare_erp.md) |
-| `check_climatology.py` | Checks whether a GROOPS GriddedDataTimeSeries (text format) is a repeating monthly climatology: monthly nodes and one distinct field per calendar month; lists deviating years. Used to verify the CERES SYN1deg climatology in `groopsDataDir`. | [check_climatology.md](documentation/check_climatology.md) |
-| `beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits (overview figure, first epoch of each sample day). Also provides the Sun ephemeris and orbit settings imported by `argument_of_latitude.py`; the daily β of the evaluation comes from `daily_geometry.csv`. | [beta_angle.md](documentation/beta_angle.md) |
-| `beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months; plateau-and-breakdown fit with and without declination, tables per \|β\| class (10° bins below 60°, then eclipsed and eclipse-free days) and month or season. Needs `acc_daily_stats.csv` from `compare_erp.py --all` and `daily_geometry.csv` from `argument_of_latitude.py --geometry`. | [beta_improvement.md](documentation/beta_improvement.md) |
-| `geometry_statistics.py` | Beta-angle numbers for the thesis text that the other scripts do not produce: \|β\| range, eclipse threshold and eclipse-free days, correlation of \|β\| with the declination and with the daily RMS of the ERP-only differences, monthly mean \|β\| and declination, geometry of the example days. Needs `daily_geometry.csv` from `argument_of_latitude.py --geometry` and `erp_daily_stats.csv`, `acc_daily_stats.csv` from `compare_erp.py --all`. | [geometry_statistics.md](documentation/geometry_statistics.md) |
-| `argument_of_latitude.py` | Maps the per-bin change of the high-pass residual RMS (or the ERP-only differences) over day × argument of latitude u, with the subsolar point u_sun overlaid; optional bins in u − u_sun. Needs the full daily orbit files and `acc_excluded_days.csv` from `compare_erp.py --all`. With `--geometry`, it only writes `daily_geometry.csv` (β as daily mean over all orbit epochs, declination, mean orbit radius, eclipse flag), the single source of the daily β for all scripts. | [argument_of_latitude.md](documentation/argument_of_latitude.md) |
-| `scale_factor.py` | Fits the high-pass residual with the climatology to the model change of each hourly input (r0 = k · Δ) per day: scale factor k, correlation, joint fit of both inputs (blend weights), each with and without eclipse transitions; jackknife errors over revolutions; summary per class (\|β\| below 60°, then eclipsed and eclipse-free days) and figure against \|β\|. Needs the full daily orbit files, `acc_excluded_days.csv` from `compare_erp.py --all` and `daily_geometry.csv` from `argument_of_latitude.py --geometry`. | [scale_factor.md](documentation/scale_factor.md) |
-| `terminator_asymmetry.py` | Compares the residual change and the ERP-only differences at mirror-image positions of the day → night (u − u_sun = 90°) and night → day (270°) crossings, per \|β\| class (below and above 60°); an asymmetry indicates a time-tag offset of an input. Needs `acc_z_du.npz` and `erp_z_du.npz` from `argument_of_latitude.py --sun-relative` (with `--comparison erp` for the latter). | [terminator_asymmetry.md](documentation/terminator_asymmetry.md) |
-| `robustness_excluded_days.py` | Robustness check of the automatic exclusion: recomputes the daily `acc` statistics of the excluded days only (and of two retained control days), with the same filter window as `compare_erp.py --all`, by importing `compare_erp.py` unchanged. Writes nothing if the control days deviate from the full run or if the output file exists. Prints the radial results over 327 days (excluded days left out) and 341 days (excluded days included): yearly RMS, its change, mean daily change, best and better days, January. Needs `acc_daily_stats.csv` and `acc_excluded_days.csv` from `compare_erp.py --all`. | [robustness_excluded_days.md](documentation/robustness_excluded_days.md) |
+| `download/download_era5.py` | Downloads ERA5 `tisr`, `tsr`, `ttr` for whole months and merges them into one netCDF per month; parallel and resumable. | [download_era5.md](documentation/download/download_era5.md) |
+| `download/download_itsg.py` | Downloads and unpacks GRACE-FO 1 reduced-dynamic orbits and attitude from the ITSG server; skips existing files, reports data gaps. | [download_itsg.md](documentation/download/download_itsg.md) |
+| `groops/ceres_to_groops.py` | Converts CERES SYN1deg-1H SW/LW fluxes into GROOPS GriddedDataTimeSeries files (1° grid, 30 km, spline degree 0), same format as the ERA5 files. | [ceres_to_groops.md](documentation/groops/ceres_to_groops.md) |
+| `checks/check_accelerometer.py` | Lists missing and incomplete days and gaps in an accelerometer file before the simulations. | [check_accelerometer.md](documentation/checks/check_accelerometer.md) |
+| `checks/check_sampling.py` | Prints number of epochs, median sampling interval and the most frequent intervals (gaps) of GROOPS instrument files in text format (orbit, attitude, accelerometer); binary `.dat` files must be converted with `FileConvert` first. | [check_sampling.md](documentation/checks/check_sampling.md) |
+| `checks/check_climatology.py` | Checks whether a GROOPS GriddedDataTimeSeries (text format) is a repeating monthly climatology: monthly nodes and one distinct field per calendar month; lists deviating years. Used to verify the CERES SYN1deg climatology in `groopsDataDir`. | [check_climatology.md](documentation/checks/check_climatology.md) |
+| `evaluation/compare_erp.py` | Compares the simulations with each other and with the accelerometer (high-pass < 6 h), per day, month and over the entire time; automatic and manual exclusion of outlier days. | [compare_erp.md](documentation/evaluation/compare_erp.md) |
+| `evaluation/argument_of_latitude.py` | Maps the per-bin change of the high-pass residual RMS (or the ERP-only differences) over day × argument of latitude u, with the subsolar point u_sun overlaid; optional bins in u − u_sun. Needs the full daily orbit files and `acc_excluded_days.csv` from `python -m evaluation.compare_erp --all`. With `--geometry`, it only writes `daily_geometry.csv` (β as daily mean over all orbit epochs, declination, mean orbit radius, eclipse flag), the single source of the daily β for all scripts. | [argument_of_latitude.md](documentation/evaluation/argument_of_latitude.md) |
+| `evaluation/beta_angle.py` | Computes the beta angle and solar declination of GRACE-FO over a period from the ITSG orbits (overview figure, first epoch of each sample day). Also provides the Sun ephemeris and orbit settings imported by `argument_of_latitude.py`; the daily β of the evaluation comes from `daily_geometry.csv`. | [beta_angle.md](documentation/evaluation/beta_angle.md) |
+| `evaluation/beta_improvement.py` | Plots the daily improvement of the hourly inputs over the climatology against the beta angle across all months; plateau-and-breakdown fit with and without declination, tables per \|β\| class (10° bins below 60°, then eclipsed and eclipse-free days) and month or season. Needs `acc_daily_stats.csv` from `python -m evaluation.compare_erp --all` and `daily_geometry.csv` from `python -m evaluation.argument_of_latitude --geometry`. | [beta_improvement.md](documentation/evaluation/beta_improvement.md) |
+| `evaluation/geometry_statistics.py` | Beta-angle numbers for the thesis text that the other scripts do not produce: \|β\| range, eclipse threshold and eclipse-free days, correlation of \|β\| with the declination and with the daily RMS of the ERP-only differences, monthly mean \|β\| and declination, geometry of the example days. Needs `daily_geometry.csv` from `python -m evaluation.argument_of_latitude --geometry` and `erp_daily_stats.csv`, `acc_daily_stats.csv` from `python -m evaluation.compare_erp --all`. | [geometry_statistics.md](documentation/evaluation/geometry_statistics.md) |
+| `evaluation/scale_factor.py` | Fits the high-pass residual with the climatology to the model change of each hourly input (r0 = k · Δ) per day: scale factor k, correlation, joint fit of both inputs (blend weights), each with and without eclipse transitions; jackknife errors over revolutions; summary per class (\|β\| below 60°, then eclipsed and eclipse-free days) and figure against \|β\|. Needs the full daily orbit files, `acc_excluded_days.csv` from `python -m evaluation.compare_erp --all` and `daily_geometry.csv` from `python -m evaluation.argument_of_latitude --geometry`. | [scale_factor.md](documentation/evaluation/scale_factor.md) |
+| `evaluation/terminator_asymmetry.py` | Compares the residual change and the ERP-only differences at mirror-image positions of the day → night (u − u_sun = 90°) and night → day (270°) crossings, per \|β\| class (below and above 60°); an asymmetry indicates a time-tag offset of an input. Needs `acc_z_du.npz` and `erp_z_du.npz` from `python -m evaluation.argument_of_latitude --sun-relative` (with `--comparison erp` for the latter). | [terminator_asymmetry.md](documentation/evaluation/terminator_asymmetry.md) |
+| `evaluation/robustness_excluded_days.py` | Robustness check of the automatic exclusion: recomputes the daily `acc` statistics of the excluded days only (and of two retained control days), with the same filter window as `python -m evaluation.compare_erp --all`, by importing `compare_erp.py` unchanged. Writes nothing if the control days deviate from the full run or if the output file exists. Prints the radial results over 327 days (excluded days left out) and 341 days (excluded days included): yearly RMS, its change, mean daily change, best and better days, January. Needs `acc_daily_stats.csv` and `acc_excluded_days.csv` from `python -m evaluation.compare_erp --all`. | [robustness_excluded_days.md](documentation/evaluation/robustness_excluded_days.md) |
 | `run_all.py` | Runs the complete evaluation and all figures in the order of [Processing a new month](#processing-a-new-month) (one process per script call), stops at the first error and can resume at a step. | [run_all.md](documentation/run_all.md) |
 
 ## Thesis figures
@@ -109,8 +118,8 @@ Two small scripts produce material for thesis figures that is not part of the ev
 
 | Script | Figure | Usage | Documentation |
 |---|---|---|---|
-| `highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python highpass_response.py` | [highpass_response.md](documentation/highpass_response.md) |
-| `flux_difference.py` | Difference of the reflected shortwave exitance ERA5 − CERES SYN1deg-1H for one hour on the 1° CERES grid (ERA5 regridded by area-weighted overlap, as in `GriddedDataTimeSeries2Era5Flux`), saved as `<output_dir>/flux_difference_<YYYYMMDD>T<HHMM>.nc` (variable `M_r_diff` in W/m²). ERA5 is selected by the end of the hour, CERES by its middle. Prints the area-weighted mean and RMS, also stored as file attributes. | `python flux_difference.py --hour 2026-01-15T11:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` | [flux_difference.md](documentation/flux_difference.md) |
+| `figures/highpass_response.py` | Effective gain \|H(f)\|² of the zero-phase Butterworth high-pass used in `compare_erp.py` (order 4, cut-off 6 h, 10 s sampling), with 1/day and 1/rev to 5/rev marked. Needs no data; prints the gain at 1/day, the cut-off and 1/rev. | `python -m figures.highpass_response` | [highpass_response.md](documentation/figures/highpass_response.md) |
+| `figures/flux_difference.py` | Difference of the reflected shortwave exitance ERA5 − CERES SYN1deg-1H for one hour on the 1° CERES grid (ERA5 regridded by area-weighted overlap, as in `GriddedDataTimeSeries2Era5Flux`), saved as `<output_dir>/flux_difference_<YYYYMMDD>T<HHMM>.nc` (variable `M_r_diff` in W/m²). ERA5 is selected by the end of the hour, CERES by its middle. Prints the area-weighted mean and RMS, also stored as file attributes. | `python -m figures.flux_difference --hour 2026-01-15T11:00 --era5 <ERA5 netCDF> --ceres <CERES netCDF>` | [flux_difference.md](documentation/figures/flux_difference.md) |
 
 Without arguments, `flux_difference.py` uses 2026-01-15 11:00–12:00 UTC and the January 2026 files in `data_dir/ERA5` and `data_dir/CERES`.
 
@@ -147,19 +156,19 @@ Results are written to `<output_dir>/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`
 ## Processing a new month
 
 ```bash
-python download_era5.py 2026-03
-python download_itsg.py --start 2026-03-01 --end 2026-03-31
-python groops/ceres_to_groops.py CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
+python -m download.download_era5 2026-03
+python -m download.download_itsg --start 2026-03-01 --end 2026-03-31
+python -m groops.ceres_to_groops CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
 # GROOPS: copy a month block in groops/erp_model_loop_all.xml
 # (import, fluxes, FileConvert, daily loop), adapt file names and the MJD range
-python compare_erp.py --month 2026-03
+python -m evaluation.compare_erp --month 2026-03
 ```
 
-After all months, `python run_all.py` runs the complete evaluation and all figures (see [run_all.md](documentation/run_all.md)). The steps are: `python compare_erp.py --month` for every month, `python compare_erp.py --all`, `python argument_of_latitude.py --geometry`, `python beta_improvement.py`, `python geometry_statistics.py`, `python argument_of_latitude.py`, `python argument_of_latitude.py --comparison erp`, `python scale_factor.py`, `python robustness_excluded_days.py`, `python argument_of_latitude.py --sun-relative`, `python argument_of_latitude.py --comparison erp --sun-relative`, `python terminator_asymmetry.py`, and the figures `beta_angle.py`, `highpass_response.py`, `flux_difference.py`.
+After all months, `python run_all.py` runs the complete evaluation and all figures (see [run_all.md](documentation/run_all.md)). The steps are: `python -m evaluation.compare_erp --month` for every month, `python -m evaluation.compare_erp --all`, `python -m evaluation.argument_of_latitude --geometry`, `python -m evaluation.beta_improvement`, `python -m evaluation.geometry_statistics`, `python -m evaluation.argument_of_latitude`, `python -m evaluation.argument_of_latitude --comparison erp`, `python -m evaluation.scale_factor`, `python -m evaluation.robustness_excluded_days`, `python -m evaluation.argument_of_latitude --sun-relative`, `python -m evaluation.argument_of_latitude --comparison erp --sun-relative`, `python -m evaluation.terminator_asymmetry`, and the figures `beta_angle.py`, `highpass_response.py`, `flux_difference.py`.
 
 ## Figure style
 
-All figures take their colours from `plot_style.py`. Every data set has one fixed colour, and a difference gets the colour of the model it evaluates, so that the same data can be recognized across figures: accelerometer black, CERES climatology blue, CERES hourly green, ERA5 hourly orange, ERA5 − CERES hourly purple, β cyan, solar declination olive. Statistics (class medians, means, fits) are black squares and dashed lines, reference lines and harmonics grey. Legends are placed below the panels so that they do not cover data. A new data set needs an entry in `plot_style.COLORS`; otherwise the plot stops with an error instead of reusing a colour.
+All figures take their colours from `common/plot_style.py`. Every data set has one fixed colour, and a difference gets the colour of the model it evaluates, so that the same data can be recognized across figures: accelerometer black, CERES climatology blue, CERES hourly green, ERA5 hourly orange, ERA5 − CERES hourly purple, β cyan, solar declination olive. Statistics (class medians, means, fits) are black squares and dashed lines, reference lines and harmonics grey. Legends are placed below the panels so that they do not cover data. A new data set needs an entry in `COLORS` in `common/plot_style.py`; otherwise the plot stops with an error instead of reusing a colour.
 
 ## Requirements
 

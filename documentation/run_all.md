@@ -33,21 +33,21 @@ The months are taken from the day directories in `data_dir`.
 
 | Step | Command |
 |---|---|
-| `compare_<YYYY-MM>` | `compare_erp.py --month <YYYY-MM> --plot-days <EXAMPLE_DAYS>`, one step per month; day plots only for the example days of the thesis detail figures (`geometry_statistics.EXAMPLE_DAYS`: 2026-01-15, 2026-04-17), in `<output_dir>/<YYYY-MM>/days/<date>/` |
-| `compare_all` | `compare_erp.py --all` |
-| `geometry` | `argument_of_latitude.py --geometry` |
-| `beta_improvement` | `beta_improvement.py --months <all months>` |
+| `compare_<YYYY-MM>` | `python -m evaluation.compare_erp --month <YYYY-MM> --plot-days <EXAMPLE_DAYS>`, one step per month; day plots only for the example days of the thesis detail figures (`geometry_statistics.EXAMPLE_DAYS`: 2026-01-15, 2026-04-17), in `<output_dir>/<YYYY-MM>/days/<date>/` |
+| `compare_all` | `python -m evaluation.compare_erp --all` |
+| `geometry` | `python -m evaluation.argument_of_latitude --geometry` |
+| `beta_improvement` | `python -m evaluation.beta_improvement --months <all months>` |
 | `geometry_statistics` | `geometry_statistics.py` |
 | `aol_acc` | `argument_of_latitude.py` |
-| `aol_erp` | `argument_of_latitude.py --comparison erp` |
+| `aol_erp` | `python -m evaluation.argument_of_latitude --comparison erp` |
 | `scale_factor` | `scale_factor.py` |
 | `robustness` | `robustness_excluded_days.py` |
-| `aol_acc_sun` | `argument_of_latitude.py --sun-relative` |
-| `aol_erp_sun` | `argument_of_latitude.py --comparison erp --sun-relative` |
+| `aol_acc_sun` | `python -m evaluation.argument_of_latitude --sun-relative` |
+| `aol_erp_sun` | `python -m evaluation.argument_of_latitude --comparison erp --sun-relative` |
 | `terminator` | `terminator_asymmetry.py` |
-| `beta_angle` | `beta_angle.py --start 2025-09-01 --end 2026-08-31` (`BETA_PERIOD`) |
+| `beta_angle` | `python -m evaluation.beta_angle --start 2025-09-01 --end 2026-08-31` (`BETA_PERIOD`) |
 | `highpass_response` | `highpass_response.py` |
-| `flux_difference` | `flux_difference.py --hour 2026-01-15T11:00` (`THESIS_HOUR`) |
+| `flux_difference` | `python -m figures.flux_difference --hour 2026-01-15T11:00` (`THESIS_HOUR`) |
 
 Every step runs as its own process with the same Python interpreter, in the repository directory. The run stops at the first step with a non-zero exit code and prints the command to resume (`--from <step>`). Before starting, it stops if the step `robustness` is included and its output file already exists.
 
