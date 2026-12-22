@@ -1,0 +1,10 @@
+# Normalize all text files to LF, in the repository and in the working tree
+* text=auto eol=lf
+
+# Binary files, never converted
+*.png  binary
+*.pdf  binary
+*.npz  binary
+*.nc   binary
+*.dat  binary
+*.gz   binary
