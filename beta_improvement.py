@@ -36,6 +36,7 @@ REFERENCE = "ACC − CERES-clim"
 MODELS = {"ACC − CERES-1h": "CERES SYN1deg hourly", "ACC − ERA5-1h": "ERA5 hourly"}
 BINS = [0, 10, 20, 30, 40, 50, 60]   # |beta| bins below 60 deg [deg]; above: eclipsed / eclipse-free days
 SEASON_DECL = 10.0                   # |declination| limit of the equinox season [deg]
+TIMESERIES_MONTHS = ["2025-09", "2026-01", "2026-04", "2026-07"]   # months of the time-series figure
 
 
 def load_geometry(path):
@@ -102,6 +103,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--months", nargs="+", default=MONTHS)
     parser.add_argument("--axis", default="z", choices=["x", "y", "z"])
+    parser.add_argument("--timeseries-months", nargs="+", default=TIMESERIES_MONTHS,
+                        help="months of the time-series figure (default TIMESERIES_MONTHS)")
     args = parser.parse_args()
 
     geometry = load_geometry(GEOMETRY_CSV)
@@ -216,8 +219,12 @@ def main():
     print(f"saved {path}")
 
     # ---- figure 2: per month over time, with |beta|
-    fig, axs = plt.subplots(len(months), 1, figsize=(14, 3 * len(months)))
-    for ax, m in zip(np.atleast_1d(axs), months):
+    ts_months = [m for m in args.timeseries_months if m in months]
+    if not ts_months:
+        print("no data for the time-series months, figure 2 skipped")
+        return
+    fig, axs = plt.subplots(len(ts_months), 1, figsize=(14, 3 * len(ts_months)))
+    for ax, m in zip(np.atleast_1d(axs), ts_months):
         sel = [r for r in rows if r["month"] == m]
         days = np.array([np.datetime64(r["day"]) for r in sel])
         for label, name in MODELS.items():

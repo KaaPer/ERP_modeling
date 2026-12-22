@@ -20,6 +20,7 @@ python beta_improvement.py --months 2026-01 2026-05 2026-07
 |---|---|---|
 | `--months` | `MONTHS` | months to include (selected from the full run; months without data contribute no days) |
 | `--axis` | `z` | axis of the accelerometer residual |
+| `--timeseries-months` | `TIMESERIES_MONTHS` | months shown in `improvement_timeseries_<axis>.png` (months without data are skipped) |
 
 ## Quantity
 
@@ -51,7 +52,7 @@ The eclipse threshold arcsin(R/r) is 68.8–69.1° over Sep 2025 – Aug 2026, s
 | File | Content |
 |---|---|
 | `improvement_vs_beta_<axis>.png` | Δ against \|β\|, one point per day in the colour of the model (`plot_style.py`), mean per class with standard error (plotted at the mean \|β\| of the class, classes with at least 3 days), plateau-and-breakdown fit; one panel per model, fit parameters (plateau, breakpoint, zero crossing, R²) in the panel title; legend below the panels |
-| `improvement_timeseries_<axis>.png` | Δ over time per month in the model colours, with \|β\| on a second axis; title shows the mean solar declination; legend below the panels |
+| `improvement_timeseries_<axis>.png` | Δ over time for the months in `--timeseries-months`, one panel per month, in the model colours, with \|β\| on a second axis; title shows the mean solar declination; legend below the panels |
 | `improvement_vs_beta_<axis>.csv` | all daily values: month, day, β, \|β\|, declination, eclipse flag, RMS of the climatology residual, Δ per model |
 
 Console, per model:
@@ -85,6 +86,7 @@ Reading the class-by-month table along a row (same |β|, different months) shows
 | `ALL_DAILY` | daily statistics of the full run, `PLOT_DIR/all/period/acc_daily_stats.csv` |
 | `GEOMETRY_CSV` | daily geometry, `PLOT_DIR/all/period/daily_geometry.csv` (from `argument_of_latitude.py --geometry`) |
 | `MONTHS` | default months |
+| `TIMESERIES_MONTHS` | default months of the time-series figure (2025-09, 2026-01, 2026-04, 2026-07) |
 | `EXCLUDE_DAYS` | additional days to drop (normally empty; exclusions belong in `compare_erp.py`, this is only for quick sensitivity tests) |
 | `REFERENCE`, `MODELS` | reference residual and the models compared against it |
 | `BINS` | \|β\| bin edges below 60° [deg]; above `BINS[-1]`, eclipsed and eclipse-free days |

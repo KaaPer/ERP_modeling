@@ -46,6 +46,7 @@ python compare_erp.py                                    # period from PERIOD in
 | `--exclude DAY [DAY ...]` | exclude days from the accelerometer comparison, in addition to the rules |
 | `--no-auto-exclude` | disable the automatic exclusion rule |
 | `--day-plots` / `--no-day-plots` | write / skip the plots for every single day (statistics are always computed) |
+| `--plot-days YYYY-MM-DD ...` | plots only for these days, e.g. the example days of the thesis; days outside the period are ignored; not combinable with `--day-plots` / `--no-day-plots` |
 
 `--all` cannot be combined with `--month`, `--start` or `--end`.
 

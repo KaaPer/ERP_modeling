@@ -5,7 +5,7 @@ Usage:
     python run_all.py --list                # show the steps
     python run_all.py --from beta_improvement   # resume at a step
     python run_all.py --only compare_all    # one step
-    python run_all.py --day-plots           # monthly evaluations with plots for every day (slow)
+    python run_all.py --day-plots           # monthly evaluations with plots for every day (slow; default: example days only)
 
 Every script is started as its own process with the same Python interpreter; the run stops at the
 first failing step and prints how to resume. The months are taken from the day directories
@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 import config
+from geometry_statistics import EXAMPLE_DAYS           # example days of the thesis detail figures
 
 REPO = Path(__file__).resolve().parent
 DAY_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -34,8 +35,9 @@ def months_in_data():
 
 
 def steps(months, day_plots):
-    """(name, script, arguments) in the order of the README."""
-    plots = [] if day_plots else ["--no-day-plots"]
+    """(name, script, arguments) in the order of the README. Without --day-plots, the monthly
+    evaluations plot only the example days (EXAMPLE_DAYS) of the thesis detail figures."""
+    plots = [] if day_plots else ["--plot-days", *EXAMPLE_DAYS]
     out = [(f"compare_{m}", "compare_erp.py", ["--month", m, *plots]) for m in months]
     out += [
         ("compare_all", "compare_erp.py", ["--all"]),

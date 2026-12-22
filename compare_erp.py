@@ -548,6 +548,7 @@ def write_excluded(path, excluded):
 
 
 def run_all(period, out_root, extra_exclude=(), auto_exclude=True, day_plots=PER_DAY_PLOTS):
+    """day_plots: True / False for all days, or a set of days (YYYY-MM-DD) to plot."""
     days = find_days(period)
     if not days:
         print(f"no day directories (YYYY-MM-DD) found in {DATA_DIR}")
@@ -589,7 +590,8 @@ def run_all(period, out_root, extra_exclude=(), auto_exclude=True, day_plots=PER
             keep = (t >= mjd - 1e-9) & (t <= mjd + 1 + 1e-9)
             header = f"{d.name}  |  {int(keep.sum())} epochs"
             rows = run_comparison(name, cfg, t, data, out_root / "days" / d.name / name, header,
-                                  plots=day_plots, keep=keep)
+                                  plots=d.name in day_plots if isinstance(day_plots, set) else day_plots,
+                                  keep=keep)
             daily_rows += [{"day": d.name, **r} for r in rows]
             print()
 
@@ -637,16 +639,22 @@ def parse_period():
     parser.add_argument("--day-plots", dest="day_plots", action="store_true", default=None,
                         help="write plots for every day (default: on for months/periods, off for --all)")
     parser.add_argument("--no-day-plots", dest="day_plots", action="store_false")
+    parser.add_argument("--plot-days", nargs="+", metavar="YYYY-MM-DD",
+                        help="plots only for these days (days outside the period are ignored)")
     parser.add_argument("--exclude", nargs="+", default=[], metavar="YYYY-MM-DD",
                         help="days to exclude from the accelerometer comparison, in addition to the rules")
     parser.add_argument("--no-auto-exclude", action="store_true", help="disable the automatic exclusion rule")
     args = parser.parse_args()
     opts = {"extra_exclude": args.exclude, "auto_exclude": not args.no_auto_exclude,
             "day_plots": PER_DAY_PLOTS if args.day_plots is None else args.day_plots}
+    if args.plot_days:
+        if args.day_plots is not None:
+            parser.error("--plot-days cannot be combined with --day-plots/--no-day-plots")
+        opts["day_plots"] = set(args.plot_days)
     if args.all:
         if args.month or args.start or args.end:
             parser.error("--all cannot be combined with --month/--start/--end")
-        if args.day_plots is None:
+        if args.day_plots is None and not args.plot_days:
             opts["day_plots"] = False
         return None, "all", opts
     if args.month:

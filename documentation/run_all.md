@@ -25,7 +25,7 @@ python run_all.py --day-plots                # monthly evaluations with plots fo
 | `--list` | print the steps and exit |
 | `--from STEP` | start at this step and run all following steps |
 | `--only STEP` | run only this step |
-| `--day-plots` | per-day plots in the monthly evaluations; default off (`--no-day-plots`) |
+| `--day-plots` | per-day plots for every day in the monthly evaluations; default: only the example days |
 
 ## Steps
 
@@ -33,7 +33,7 @@ The months are taken from the day directories in `data_dir`.
 
 | Step | Command |
 |---|---|
-| `compare_<YYYY-MM>` | `compare_erp.py --month <YYYY-MM> --no-day-plots`, one step per month |
+| `compare_<YYYY-MM>` | `compare_erp.py --month <YYYY-MM> --plot-days <EXAMPLE_DAYS>`, one step per month; day plots only for the example days of the thesis detail figures (`geometry_statistics.EXAMPLE_DAYS`: 2026-01-15, 2026-04-17), in `<output_dir>/<YYYY-MM>/days/<date>/` |
 | `compare_all` | `compare_erp.py --all` |
 | `geometry` | `argument_of_latitude.py --geometry` |
 | `beta_improvement` | `beta_improvement.py --months <all months>` |
