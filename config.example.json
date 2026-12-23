@@ -1,4 +1,6 @@
 {
   "data_dir": "~/Data",
-  "output_dir": "~/Plots"
+  "output_dir": "~/Plots",
+  "groops": "groops",
+  "groops_data_dir": "~/groops_data"
 }

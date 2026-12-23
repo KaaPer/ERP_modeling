@@ -12,7 +12,7 @@ Downloads hourly ERA5 top-of-atmosphere radiation for whole months from the Cope
 pip install cdsapi xarray netCDF4
 ```
 
-`~/.cdsapirc`:
+`~/.cdsapirc` (Windows: `%USERPROFILE%\.cdsapirc`), with the personal access token from the CDS user profile:
 
 ```
 url: https://cds.climate.copernicus.eu/api

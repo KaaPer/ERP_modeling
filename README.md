@@ -8,6 +8,7 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 .
 ├── README.md                          this file
 ├── config.example.json                template for config.json (local directories)
+├── run_pipeline.py                    whole processing chain per month: downloads, CERES conversion, GROOPS, evaluation
 ├── run_all.py                         complete evaluation and all figures in one run
 ├── common/                            shared modules
 │   ├── config.py                      reads config.json, provides the directories to all scripts
@@ -17,7 +18,8 @@ Tools for the master's thesis on Earth radiation pressure (ERP) for precise orbi
 │   └── download_itsg.py               GRACE-FO orbits and attitude from ITSG
 ├── groops/                            GROOPS processing
 │   ├── ceres_to_groops.py             CERES SYN1deg-1H -> GROOPS flux files
-│   ├── erp_model_loop_all.xml         GROOPS processing script
+│   ├── erp_model_loop_all.xml         GROOPS processing script of the thesis (Sep 2025 – Aug 2026)
+│   ├── erp_model_month_template.xml   the same processing for one month, filled in by run_pipeline.py
 │   └── *.md                           changes to GROOPS and their documentation
 ├── checks/                            checks of the input data
 │   ├── check_accelerometer.py         gaps and missing days in accelerometer data
@@ -51,7 +53,9 @@ cp config.example.json config.json
 ```json
 {
   "data_dir": "~/Data",
-  "output_dir": "~/Plots"
+  "output_dir": "~/Plots",
+  "groops": "groops",
+  "groops_data_dir": "~/groops_data"
 }
 ```
 
@@ -59,6 +63,8 @@ cp config.example.json config.json
 |---|---|
 | `data_dir` | input data and GROOPS day directories; the same directory as `DataDir` in `groops/erp_model_loop_all.xml` |
 | `output_dir` | root of all results (figures, tables, csv files) |
+| `groops` | command that runs GROOPS, e.g. `groops` or `mpiexec -n 8 groops`; only for `run_pipeline.py` |
+| `groops_data_dir` | GROOPS data directory (`groopsDataDir`: EOP, ephemerides, space weather, CERES climatology); only for `run_pipeline.py` |
 
 `~` is expanded, relative paths are relative to the repository root. Use forward slashes, also on Windows (`C:/Data`). The subdirectories of `data_dir` are fixed (see [Data layout](#data-layout)).
 
@@ -110,6 +116,7 @@ Per day, six simulations are run: ERP only and full non-gravitational model (dra
 | `evaluation/scale_factor.py` | Fits the high-pass residual with the climatology to the model change of each hourly input (r0 = k · Δ) per day: scale factor k, correlation, joint fit of both inputs (blend weights), each with and without eclipse transitions; jackknife errors over revolutions; summary per class (\|β\| below 60°, then eclipsed and eclipse-free days) and figure against \|β\|. Needs the full daily orbit files, `acc_excluded_days.csv` from `python -m evaluation.compare_erp --all` and `daily_geometry.csv` from `python -m evaluation.argument_of_latitude --geometry`. | [scale_factor.md](documentation/evaluation/scale_factor.md) |
 | `evaluation/terminator_asymmetry.py` | Compares the residual change and the ERP-only differences at mirror-image positions of the day → night (u − u_sun = 90°) and night → day (270°) crossings, per \|β\| class (below and above 60°); an asymmetry indicates a time-tag offset of an input. Needs `acc_z_du.npz` and `erp_z_du.npz` from `python -m evaluation.argument_of_latitude --sun-relative` (with `--comparison erp` for the latter). | [terminator_asymmetry.md](documentation/evaluation/terminator_asymmetry.md) |
 | `evaluation/robustness_excluded_days.py` | Robustness check of the automatic exclusion: recomputes the daily `acc` statistics of the excluded days only (and of two retained control days), with the same filter window as `python -m evaluation.compare_erp --all`, by importing `compare_erp.py` unchanged. Writes nothing if the control days deviate from the full run or if the output file exists. Prints the radial results over 327 days (excluded days left out) and 341 days (excluded days included): yearly RMS, its change, mean daily change, best and better days, January. Needs `acc_daily_stats.csv` and `acc_excluded_days.csv` from `python -m evaluation.compare_erp --all`. | [robustness_excluded_days.md](documentation/evaluation/robustness_excluded_days.md) |
+| `run_pipeline.py` | Runs the whole processing chain for a range of months: ERA5 and ITSG downloads, CERES conversion, GROOPS (from the month template), then `run_all.py`. Checks the manual prerequisites first, skips steps whose results exist, can resume at a step. | [run_pipeline.md](documentation/run_pipeline.md) |
 | `run_all.py` | Runs the complete evaluation and all figures in the order of [Processing a new month](#processing-a-new-month) (one process per script call), stops at the first error and can resume at a step. | [run_all.md](documentation/run_all.md) |
 
 ## Thesis figures
@@ -132,6 +139,7 @@ Without arguments, `flux_difference.py` uses 2026-01-15 11:00–12:00 UTC and th
 | [doc_griddedDataTimeSeries2Era5Flux.md](groops/doc_griddedDataTimeSeries2Era5Flux.md) | Usage of the new program `GriddedDataTimeSeries2Era5Flux` |
 | [griddedDataTimeSeries2Era5Flux.md](groops/griddedDataTimeSeries2Era5Flux.md) | Line-by-line explanation of `GriddedDataTimeSeries2Era5Flux` |
 | [erp_model_loop_all.xml](groops/erp_model_loop_all.xml) | GROOPS script of the processing chain for Sep 2025 – Aug 2026. Per month: ERA5 import (`NetCdf2GriddedDataTimeSeries`), ERA5 fluxes (`GriddedDataTimeSeries2Era5Flux`), CERES SYN1deg SW/LW (`FileConvert`), and a daily `LoopPrograms` with the six `SimulateAccelerometer` runs and `InstrumentSynchronize` with the accelerometer. All months are enabled; single months can be switched off with `disabled="1"`. `groopsDataDir` and `DataDir` in `<global>` must be set to the local directories. |
+| [erp_model_month_template.xml](groops/erp_model_month_template.xml) | One month block of `erp_model_loop_all.xml` (same programs and settings) with placeholders for the month, the file names and the directories; `run_pipeline.py` fills it in from `config.json` and writes the GROOPS script of each month to `<data_dir>/groops_scripts/`. |
 
 Summary of the changes:
 
@@ -146,7 +154,8 @@ Summary of the changes:
 ├── CERES/                CERES SYN1deg-1H netCDF per month
 ├── Orbit/                GRACEFO-1_reducedDynamicOrbit_<date>.txt
 ├── Attitude/             GRACEFO-1_attitude_<date>.txt
-├── Grace_Acc/            gracefo1_accelerometer_<YYYY-MM>.dat
+├── Grace_Acc/            gracefo1_accelerometer_<YYYY-MM>.dat (calibrated, provided manually)
+├── groops_scripts/       GROOPS scripts generated by run_pipeline.py
 ├── *_sw.dat, *_lw.dat    ERP flux files (ERA5, CERES) for GROOPS
 └── <YYYY-MM-DD>/         simulations and synchronized accelerometer per day
 ```
@@ -155,12 +164,20 @@ Results are written to `<output_dir>/` (`<YYYY-MM>/`, `all/`, `beta_comparison/`
 
 ## Processing a new month
 
+`run_pipeline.py` runs the whole chain for a range of months, see [run_pipeline.md](documentation/run_pipeline.md):
+
+```bash
+python run_pipeline.py --start 2026-03 --end 2026-03
+```
+
+Manual prerequisites: the CERES SYN1deg-1H subset of the month in `<data_dir>/CERES/`, the calibrated accelerometer in `<data_dir>/Grace_Acc/`, GROOPS (tag `erp-modeling-v1`) with its data, `groops` and `groops_data_dir` in `config.json`, and the CDS token in `~/.cdsapirc`. The single steps, run by hand:
+
 ```bash
 python -m download.download_era5 2026-03
 python -m download.download_itsg --start 2026-03-01 --end 2026-03-31
 python -m groops.ceres_to_groops CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260301-20260331.nc
-# GROOPS: copy a month block in groops/erp_model_loop_all.xml
-# (import, fluxes, FileConvert, daily loop), adapt file names and the MJD range
+# GROOPS: groops/erp_model_month_template.xml filled in for the month (run_pipeline.py writes it to
+# <data_dir>/groops_scripts/erp_model_2026-03.xml), then: groops erp_model_2026-03.xml
 python -m evaluation.compare_erp --month 2026-03
 ```
 
@@ -174,6 +191,7 @@ All figures take their colours from `common/plot_style.py`. Every data set has o
 
 - GROOPS with the changes described in `groops/`: fork [KaaPer/groops](https://github.com/KaaPer/groops) of [groops-devs/groops](https://github.com/groops-devs/groops), tag [`erp-modeling-v1`](https://github.com/KaaPer/groops/releases/tag/erp-modeling-v1) (commit `bb981f0de4224b4278c64cce0f0e37cb3785c5a9`). This is the state used to create the data. The changes are proposed upstream in pull request [#457](https://github.com/groops-devs/groops/pull/457).
 - Python 3.9+: `numpy`, `scipy`, `matplotlib`, `pandas`, `xarray`, `netCDF4`, `cdsapi`, `tqdm`
+- For `download/download_era5.py`: a CDS account with the licence of *ERA5 hourly data on single levels* accepted, and the personal access token in `~/.cdsapirc` (Windows: `%USERPROFILE%\.cdsapirc`), see [download_era5.md](documentation/download/download_era5.md)
 
 ```bash
 pip install numpy scipy matplotlib pandas xarray netCDF4 cdsapi tqdm
