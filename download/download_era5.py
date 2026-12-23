@@ -95,9 +95,14 @@ def download_month(month):
     # merge into one continuous time series
     datasets = [xr.open_dataset(p) for p in parts]
     merged = xr.concat(datasets, dim="valid_time", coords="minimal", compat="override").sortby("valid_time")
-    merged.to_netcdf(target, encoding={"valid_time": {"units": "seconds since 1970-01-01",
-                                                      "calendar": "proleptic_gregorian",
-                                                      "dtype": "int64"}})
+    # one time step per chunk (compressed): GROOPS reads epoch by epoch; the CDS chunks span 120 time
+    # steps and would be decompressed again for every epoch. Lossless, the values are unchanged.
+    encoding = {v: {"chunksizes": tuple(1 if d == "valid_time" else merged.sizes[d] for d in merged[v].dims),
+                    "zlib": True, "complevel": 1, "shuffle": True}
+                for v in merged.data_vars}
+    encoding["valid_time"] = {"units": "seconds since 1970-01-01", "calendar": "proleptic_gregorian",
+                              "dtype": "int64"}
+    merged.to_netcdf(target, encoding=encoding)
     n_fields = merged.sizes["valid_time"]
     for d in datasets:
         d.close()

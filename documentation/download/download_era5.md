@@ -64,6 +64,12 @@ e.g. reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00.nc
 
 The time axis is written as `valid_time` in `seconds since 1970-01-01`, as in the original CDS files. The three part files are deleted after a successful merge.
 
+The variables are stored with one time step per chunk (`1 × 721 × 1440`, deflate level 1 with shuffle). The CDS files use chunks of 120 time steps; `NetCdf2GriddedDataTimeSeries` reads epoch by epoch and would decompress each of those chunks again for every epoch, which slows down the import. The re-chunking is lossless. Files merged with an earlier version of the script can be re-chunked without downloading again:
+
+```bash
+nccopy -c valid_time/1,latitude/721,longitude/1440 -d1 -s <file>.nc <file>_rechunked.nc && mv <file>_rechunked.nc <file>.nc
+```
+
 ## Behaviour
 
 - **Resumable**: months whose merged file exists are skipped; part files from an interrupted run are reused instead of downloaded again.
