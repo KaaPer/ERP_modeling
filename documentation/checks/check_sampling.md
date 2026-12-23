@@ -17,7 +17,7 @@ python -m checks.check_sampling <data_dir>/Orbit/GRACEFO-1_reducedDynamicOrbit_2
 python -m checks.check_sampling <data_dir>/Attitude/GRACEFO-1_attitude_2026-01-*.txt
 ```
 
-There are no options; every argument is a file.
+There are no options; every argument is a file (`--help` shows the usage).
 
 ## Processing
 

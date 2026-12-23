@@ -79,21 +79,22 @@ def main():
     sel = (t >= first) & (t < last + 1)
     ts = t[sel]
     steps = np.diff(ts) * 86400
-    gap_idx = np.where(steps > args.gap)[0]
-    print(f"\ngaps longer than {args.gap:g} s: {len(gap_idx)}")
-    for i in gap_idx:
-        print(f"  {mjd_to_str(ts[i])} ... {mjd_to_str(ts[i + 1])}  ({steps[i] / 3600:.2f} h)")
-    if len(ts):
+    gaps = [f"  {mjd_to_str(ts[i])} ... {mjd_to_str(ts[i + 1])}  ({steps[i] / 3600:.2f} h)"
+            for i in np.where(steps > args.gap)[0]]
+    if len(ts):   # gaps at the start and end of the checked period
         if ts[0] - first > args.gap / 86400:
-            print(f"  start of period ... {mjd_to_str(ts[0])}  ({(ts[0] - first) * 24:.2f} h)")
+            gaps.insert(0, f"  start of period ... {mjd_to_str(ts[0])}  ({(ts[0] - first) * 24:.2f} h)")
         if last + 1 - ts[-1] > args.gap / 86400:
-            print(f"  {mjd_to_str(ts[-1])} ... end of period  ({(last + 1 - ts[-1]) * 24:.2f} h)")
+            gaps.append(f"  {mjd_to_str(ts[-1])} ... end of period  ({(last + 1 - ts[-1]) * 24:.2f} h)")
+    print(f"\ngaps longer than {args.gap:g} s: {len(gaps)}")
+    for line in gaps:
+        print(line)
 
     print(f"\nsummary: {last - first + 1} days, {len(missing)} missing, {len(incomplete)} incomplete "
           f"(< {args.min_coverage:.0%})")
     bad = [mjd_to_str(d, "D") for d in sorted(missing + incomplete)]
     if bad:
-        print("for compare_erp.py:  \"exclude_days\": [" + ", ".join(f'"{d}"' for d in bad) + "]")
+        print("for evaluation/compare_erp.py (COMPARISONS):  \"exclude_days\": [" + ", ".join(f'"{d}"' for d in bad) + "]")
 
 
 if __name__ == "__main__":

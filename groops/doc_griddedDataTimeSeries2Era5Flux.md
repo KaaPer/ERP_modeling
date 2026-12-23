@@ -69,6 +69,6 @@ Write the raw file as binary `.dat` (a month at 0.25° is about 19 GB). Writing 
 
 ## Output
 
-Two GriddedDataTimeSeries files (~0.7 GB per month each): spline degree 0, one column, 64,800 points. Use in `radiationPressure` with `inputfileAlbedoTimeSeries` empty (albedo and SW flux are mutually exclusive). Coverage: from the first `valid_time` minus one hour to the last `valid_time`; with `download_era5.py` that is the month plus one hour on each side.
+Two GriddedDataTimeSeries files (~0.7 GB per month each): spline degree 0, one column, 64,800 points. Use in `radiationPressure` with `inputfileAlbedoTimeSeries` empty (albedo and SW flux are mutually exclusive). Coverage: from the first `valid_time` minus one hour to the last `valid_time`; with `download_era5.py` that is exactly the month, from 00:00 on the first day to 00:00 on the first day of the next month.
 
 Delete the raw 0.25° `.dat` once both output files exist.

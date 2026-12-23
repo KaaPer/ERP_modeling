@@ -19,7 +19,7 @@ import xarray as xr
 
 from common import config
 
-ERA5_FILE = config.ERA5_DIR / "reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01.nc"
+ERA5_FILE = config.ERA5_DIR / "reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00.nc"
 CERES_FILE = config.CERES_DIR / "CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260101-20260131.nc"
 HOUR = "2026-01-15T11:00"
 PLOT_DIR = config.OUTPUT_DIR

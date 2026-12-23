@@ -23,7 +23,7 @@ python -m figures.flux_difference --hour 2026-04-17T12:00 --era5 <ERA5 netCDF> -
 | Argument | Default | Effect |
 |---|---|---|
 | `--hour` | `2026-01-15T11:00` | start of the hour, `YYYY-MM-DDTHH:MM` (UTC) |
-| `--era5` | `data_dir/ERA5/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01.nc` | ERA5 file containing the hour |
+| `--era5` | `data_dir/ERA5/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00.nc` | ERA5 file containing the hour |
 | `--ceres` | `data_dir/CERES/CERES_SYN1deg-1H_Terra-Aqua-NOAA20_Ed4.2_Subset_20260101-20260131.nc` | CERES file containing the hour |
 
 ## Processing

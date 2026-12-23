@@ -40,12 +40,12 @@ gaps longer than 60 s: 1
   2026-03-03 23:59:55 ... 2026-03-05 00:00:00  (24.00 h)
 
 summary: 31 days, 1 missing, 0 incomplete (< 95%)
-for compare_erp.py:  "exclude_days": ["2026-03-04"]
+for evaluation/compare_erp.py (COMPARISONS):  "exclude_days": ["2026-03-04"]
 ```
 
 - The sampling is taken from the median epoch spacing.
-- Gaps at the start or end of the period are reported separately.
-- The last line is a ready-made list for `compare_erp.py`. Missing days are skipped there automatically anyway; the list is mainly useful for incomplete days.
+- Gaps at the start or end of the period ("start of period", "end of period") are listed and counted like the other gaps.
+- The last line is a ready-made list for `exclude_days` in `COMPARISONS` of `evaluation/compare_erp.py`. Missing days are skipped there automatically anyway; the list is mainly useful for incomplete days.
 
 ## Notes
 

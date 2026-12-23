@@ -10,8 +10,8 @@
 	</global>
 	<program comment="2025-09: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -24,9 +24,9 @@
 	</program>
 	<program comment="2025-09: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -98,8 +98,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -209,8 +209,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250831h23-20251001h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250901h01-20251001h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -367,8 +367,8 @@
 	</program>
 	<program comment="2025-10: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -381,9 +381,9 @@
 	</program>
 	<program comment="2025-10: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -455,8 +455,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -566,8 +566,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20250930h23-20251101h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251001h01-20251101h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -724,8 +724,8 @@
 	</program>
 	<program comment="2025-11: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -738,9 +738,9 @@
 	</program>
 	<program comment="2025-11: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -812,8 +812,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -923,8 +923,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251031h23-20251201h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251101h01-20251201h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -1081,8 +1081,8 @@
 	</program>
 	<program comment="2025-12: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -1095,9 +1095,9 @@
 	</program>
 	<program comment="2025-12: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -1169,8 +1169,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -1280,8 +1280,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251130h23-20260101h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251201h01-20260101h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -1438,8 +1438,8 @@
 	</program>
 	<program comment="2026-01: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -1452,9 +1452,9 @@
 	</program>
 	<program comment="2026-01: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -1526,8 +1526,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -1637,8 +1637,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20251231h23-20260201h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260101h01-20260201h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -1795,8 +1795,8 @@
 	</program>
 	<program comment="2026-02: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -1809,9 +1809,9 @@
 	</program>
 	<program comment="2026-02: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -1883,8 +1883,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -1994,8 +1994,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260131h23-20260301h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260201h01-20260301h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -2152,8 +2152,8 @@
 	</program>
 	<program comment="2026-03: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -2166,9 +2166,9 @@
 	</program>
 	<program comment="2026-03: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -2240,8 +2240,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -2351,8 +2351,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260228h23-20260401h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260301h01-20260401h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -2509,8 +2509,8 @@
 	</program>
 	<program comment="2026-04: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -2523,9 +2523,9 @@
 	</program>
 	<program comment="2026-04: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -2597,8 +2597,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -2708,8 +2708,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260331h23-20260501h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260401h01-20260501h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -2866,8 +2866,8 @@
 	</program>
 	<program comment="2026-05: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -2880,9 +2880,9 @@
 	</program>
 	<program comment="2026-05: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -2954,8 +2954,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -3065,8 +3065,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260430h23-20260601h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260501h01-20260601h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -3223,8 +3223,8 @@
 	</program>
 	<program comment="2026-06: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -3237,9 +3237,9 @@
 	</program>
 	<program comment="2026-06: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -3311,8 +3311,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -3422,8 +3422,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260531h23-20260701h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260601h01-20260701h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -3580,8 +3580,8 @@
 	</program>
 	<program comment="2026-07: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -3594,9 +3594,9 @@
 	</program>
 	<program comment="2026-07: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -3668,8 +3668,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -3779,8 +3779,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260630h23-20260801h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260701h01-20260801h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
@@ -3937,8 +3937,8 @@
 	</program>
 	<program comment="2026-08: ERA5 import">
 		<NetCdf2GriddedDataTimeSeries>
-			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01.dat</outputfileGriddedDataTimeSeries>
-			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01.nc</inputfileNetCdf>
+			<outputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00.dat</outputfileGriddedDataTimeSeries>
+			<inputfileNetCdf>{era5DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00.nc</inputfileNetCdf>
 			<variableNameLongitude>longitude</variableNameLongitude>
 			<variableNameLatitude>latitude</variableNameLatitude>
 			<variableNameTime>valid_time</variableNameTime>
@@ -3951,9 +3951,9 @@
 	</program>
 	<program comment="2026-08: ERA5 fluxes">
 		<GriddedDataTimeSeries2Era5Flux>
-			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01_sw.dat</outputfileShortwaveFlux>
-			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01_lw.dat</outputfileLongwaveFlux>
-			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01.dat</inputfileGriddedDataTimeSeries>
+			<outputfileShortwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00_sw.dat</outputfileShortwaveFlux>
+			<outputfileLongwaveFlux>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00_lw.dat</outputfileLongwaveFlux>
+			<inputfileGriddedDataTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00.dat</inputfileGriddedDataTimeSeries>
 			<columnTisr>0</columnTisr>
 			<columnTsr>1</columnTsr>
 			<columnTtr>2</columnTtr>
@@ -4025,8 +4025,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>0</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>0</factorThermalRadiation>
@@ -4136,8 +4136,8 @@
 								<eclipse>
 									<conical/>
 								</eclipse>
-								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01_lw.dat</inputfileLongwaveFluxTimeSeries>
-								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260731h23-20260901h01_sw.dat</inputfileShortwaveFluxTimeSeries>
+								<inputfileLongwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00_lw.dat</inputfileLongwaveFluxTimeSeries>
+								<inputfileShortwaveFluxTimeSeries>{DataDir}/reanalysis-era5-single-levels_tisr-tsr-ttr_20260801h01-20260901h00_sw.dat</inputfileShortwaveFluxTimeSeries>
 								<factorSolarRadiation>1</factorSolarRadiation>
 								<factorEarthRadiation>1.0</factorEarthRadiation>
 								<factorThermalRadiation>1</factorThermalRadiation>
